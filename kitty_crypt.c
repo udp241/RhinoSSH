@@ -95,10 +95,9 @@ size_t iso8859_1_to_utf8(char *content, size_t max_size) {
             // the UTF-8 representation requires two bytes (one more than usual).
             ++dst;
         }
-    }
-
-    if (dst - content + 1 > max_size) {
-        // Inform caller of the space required
+    }    if (dst - content + 1 >= max_size) {
+        // RhinoSSH: need room for the NUL at dst+1 too, so reject when the
+        // expansion would exactly fill the buffer (was '>', a one-byte overrun).
         return dst - content + 1;
     }
 

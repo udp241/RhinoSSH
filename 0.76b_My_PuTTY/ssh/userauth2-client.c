@@ -1459,8 +1459,7 @@ static void ssh2_userauth_process_queue(PacketProtocolLayer *ppl)
 	if( debug_flag && !IsPasswordInConf() ) { debug_logevent( "No password in configuration" ) ; }
 	if( (auth_loop_num==1) && IsPasswordInConf() ) {
 		GetPasswordInConfig(bufpass) ;
-		while( ((bufpass[strlen(bufpass)-1]=='n')&&(bufpass[strlen(bufpass)-2]=='\\')) || ((bufpass[strlen(bufpass)-1]=='r')&&(bufpass[strlen(bufpass)-2]=='\\')) ) { 
-			bufpass[strlen(bufpass)-2]='\0'; 
+		while( strlen(bufpass) >= 2 && ( ((bufpass[strlen(bufpass)-1]=='n')&&(bufpass[strlen(bufpass)-2]=='\\')) || ((bufpass[strlen(bufpass)-1]=='r')&&(bufpass[strlen(bufpass)-2]=='\\')) ) ) { bufpass[strlen(bufpass)-2]='\0'; 
 			bufpass[strlen(bufpass)-1]='\0'; 
 		}
 		    //if( debug_flag ) { debug_logevent( "Raw password: %s", bufpass ) ; }
@@ -1648,8 +1647,7 @@ static void ssh2_userauth_process_queue(PacketProtocolLayer *ppl)
         if( debug_flag && !IsPasswordInConf() ) { debug_logevent( "No password in configuration" ) ; }
 	if( IsPasswordInConf() ) {
 		GetPasswordInConfig(bufpass);
-		while( ((bufpass[strlen(bufpass)-1]=='n')&&(bufpass[strlen(bufpass)-2]=='\\')) || ((bufpass[strlen(bufpass)-1]=='r')&&(bufpass[strlen(bufpass)-2]=='\\')) ) { 
-			bufpass[strlen(bufpass)-2]='\0'; 
+		while( strlen(bufpass) >= 2 && ( ((bufpass[strlen(bufpass)-1]=='n')&&(bufpass[strlen(bufpass)-2]=='\\')) || ((bufpass[strlen(bufpass)-1]=='r')&&(bufpass[strlen(bufpass)-2]=='\\')) ) ) { bufpass[strlen(bufpass)-2]='\0'; 
 			bufpass[strlen(bufpass)-1]='\0'; 
 		}
 		char bufpass2[1024];
