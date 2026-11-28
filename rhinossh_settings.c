@@ -14,7 +14,6 @@
 #define EM_SETCUEBANNER 0x1501
 #endif
 
-
 #ifndef MOD_NOPASSWORD
 #define RHINO_PASSWORD_MAX  1023
 void MASKPASS(const int mode, char *password);
@@ -33,12 +32,10 @@ typedef struct {
     const char  *label;
     SettingType  type;
     int          conf_key;
-
     int          n_opts;
     const char  *opt_labels[MAX_OPTS];
     int          opt_values[MAX_OPTS];
     const char  *desc;
-
     HWND         edit_hwnd;
     HWND         browse_hwnd;
     RECT         label_rc;
@@ -53,7 +50,6 @@ typedef struct {
     const char  *title;
     int          n_items;
     SettingItem  items[MAX_CARD_ITEMS];
-
     RECT         card_rc;
 } SettingCard;
 
@@ -68,7 +64,6 @@ typedef struct {
 
 
 static SettingsView g_views[RHINO_SETTINGS_COUNT] = {
-
 
     {
         "Terminal", "Configure terminal emulation, cursor, font, and scrollback.",
@@ -106,7 +101,6 @@ static SettingsView g_views[RHINO_SETTINGS_COUNT] = {
         }
     },
 
-
     {
         "Window", "Appearance, close behavior, resize, and colour support.",
         4,
@@ -138,7 +132,6 @@ static SettingsView g_views[RHINO_SETTINGS_COUNT] = {
         }
     },
 
-
     {
         "Connection", "Login credentials, SSH options, and keepalive.",
         4,
@@ -168,7 +161,6 @@ static SettingsView g_views[RHINO_SETTINGS_COUNT] = {
         }
     },
 
-
     {
         "SSH Auth", "Private key, agent, and authentication options.",
         3,
@@ -192,7 +184,6 @@ static SettingsView g_views[RHINO_SETTINGS_COUNT] = {
             }},
         }
     },
-
 
     {
         "Logging", "Session logging type, file, and privacy options.",
@@ -219,7 +210,6 @@ static SettingsView g_views[RHINO_SETTINGS_COUNT] = {
             }},
         }
     },
-
 
     {
         "Colours", "Click any swatch to open the colour picker.",
@@ -258,7 +248,6 @@ static SettingsView g_views[RHINO_SETTINGS_COUNT] = {
         }
     },
 
-
     {
         "Proxy", "Route the connection through a SOCKS or HTTP proxy.",
         4,
@@ -288,7 +277,6 @@ static SettingsView g_views[RHINO_SETTINGS_COUNT] = {
         }
     },
 
-
     {
         "Appearance", "Transparency, background image, and custom window icon.",
         3,
@@ -315,7 +303,6 @@ static SettingsView g_views[RHINO_SETTINGS_COUNT] = {
         }
     },
 
-
     {
         "Behaviour", "Window state, focus, scroll, and interaction.",
         2,
@@ -340,7 +327,6 @@ static SettingsView g_views[RHINO_SETTINGS_COUNT] = {
             }},
         }
     },
-
 
     {
         "URLs", "Clickable hyperlinks in terminal output.",
@@ -369,7 +355,6 @@ static SettingsView g_views[RHINO_SETTINGS_COUNT] = {
         }
     },
 
-
     {
         "Automation", "Commands, anti-idle, login script, and auto-reconnect.",
         4,
@@ -392,7 +377,6 @@ static SettingsView g_views[RHINO_SETTINGS_COUNT] = {
             }},
         }
     },
-
 
     {
         "Advanced", "Session metadata, delays, port knocking, ZModem, printing.",
@@ -446,7 +430,6 @@ static BOOL   g_loading  = FALSE;
 static int    g_scroll_y = 0;
 static int    g_content_h = 0;
 
-
 static int    g_hover_card = -1;
 static int    g_hover_item = -1;
 static int    g_hover_pill = -1;
@@ -468,7 +451,6 @@ static const char *SETTINGS_CLASS = "RhinoSshSettings";
 #define FOOTER_H     24
 #define INT_INPUT_W  80
 #define STR_INPUT_W 260
-
 
 #define IDC_SETTINGS_EDIT_BASE 7000
 #define IDC_SETTINGS_BROWSE_BASE 8000
@@ -535,7 +517,6 @@ static void write_conf_str(int key, const char *val)
 }
 
 #ifndef MOD_NOPASSWORD
-
 static void password_to_edit(HWND edit)
 {
     char buf[RHINO_PASSWORD_MAX + 1];
@@ -548,7 +529,6 @@ static void password_to_edit(HWND edit)
     SetWindowTextA(edit, buf);
     smemclr(buf, sizeof(buf));
 }
-
 static void password_from_edit(HWND edit)
 {
     char buf[RHINO_PASSWORD_MAX + 1];
@@ -560,7 +540,6 @@ static void password_from_edit(HWND edit)
     smemclr(buf, sizeof(buf));
 }
 #endif
-
 
 static COLORREF read_conf_colour(int slot)
 {
@@ -578,7 +557,6 @@ static void write_conf_colour(int slot, COLORREF c)
     conf_set_int_int(g_conf, CONF_colours, slot * 3 + 1, GetGValue(c));
     conf_set_int_int(g_conf, CONF_colours, slot * 3 + 2, GetBValue(c));
 }
-
 
 static int item_current_value(SettingItem *si)
 {
@@ -686,7 +664,6 @@ static void compute_layout(int w, int h, int view_idx)
     int y = y_orig - g_scroll_y;
     int card_w = w - x0 * 2;
 
-
     HDC measure_dc = g_hwnd ? GetDC(g_hwnd) : NULL;
     HFONT old_font = NULL;
     if (measure_dc && g_font_small)
@@ -695,7 +672,6 @@ static void compute_layout(int w, int h, int view_idx)
     for (int c = 0; c < v->n_cards; c++) {
         SettingCard *card = &v->cards[c];
         int cy = y + CARD_PAD_Y;
-
         cy += LABEL_H + 8;
 
         for (int i = 0; i < card->n_items; i++) {
@@ -708,14 +684,12 @@ static void compute_layout(int w, int h, int view_idx)
 
             switch (si->type) {
               case ST_TOGGLE: {
-
                 int pw = 44;
                 int px = cx + cw - pw;
                 si->ctrl_rc = (RECT){ px, cy + 2, px + pw, cy + PILL_H + 2 };
                 break;
               }
               case ST_CHOICE: {
-
                 int px = cx + 164;
                 int py = cy + 2;
                 int right_edge = cx + cw;
@@ -729,7 +703,6 @@ static void compute_layout(int w, int h, int view_idx)
                     } else {
                         tw = (int)strlen(si->opt_labels[j]) * 7 + PILL_PAD_X * 2;
                     }
-
                     if (j > 0 && px + tw > right_edge) {
                         px = cx + 164;
                         py += PILL_H + 4;
@@ -764,7 +737,6 @@ static void compute_layout(int w, int h, int view_idx)
                 break;
               }
               case ST_FONT: {
-
                 int btnW = 56;
                 int sw = cw - 164 - btnW - 6;
                 if (sw > STR_INPUT_W - btnW - 6)
@@ -776,7 +748,6 @@ static void compute_layout(int w, int h, int view_idx)
                 break;
               }
               case ST_COLOUR: {
-
                 int swatchW = 60;
                 int swatchH = 22;
                 int px = cx + cw - swatchW;
@@ -784,7 +755,6 @@ static void compute_layout(int w, int h, int view_idx)
                 break;
               }
               case ST_BUTTON: {
-
                 int btnW = 160;
                 int btnH = INPUT_H;
                 int px = cx + cw - btnW;
@@ -793,7 +763,6 @@ static void compute_layout(int w, int h, int view_idx)
               }
             }
             cy += ROW_H + 2 + row_extra;
-
             if (si->desc && si->desc[0])
                 cy += 14;
         }
@@ -806,7 +775,6 @@ static void compute_layout(int w, int h, int view_idx)
         if (old_font) SelectObject(measure_dc, old_font);
         ReleaseDC(g_hwnd, measure_dc);
     }
-
 
     g_content_h = (y + g_scroll_y) - y_orig + 8;
     if (g_content_h < 0) g_content_h = 0;
@@ -865,14 +833,12 @@ static void paint_header(HDC hdc, int w, int view_idx)
     if (view_idx < 0 || view_idx >= RHINO_SETTINGS_COUNT) return;
     SettingsView *v = &g_views[view_idx];
 
-
     HFONT of = g_font_title ? (HFONT)SelectObject(hdc, g_font_title) : NULL;
     SetBkMode(hdc, TRANSPARENT);
     SetTextColor(hdc, RHINO_TEXT);
     RECT tr = { 28, 22, 300, 50 };
     DrawTextA(hdc, v->title, -1, &tr, DT_LEFT | DT_VCENTER | DT_SINGLELINE);
     if (of) SelectObject(hdc, of);
-
 
     HFONT sf = g_font_small ? (HFONT)SelectObject(hdc, g_font_small) : NULL;
     SetTextColor(hdc, RHINO_TEXT_MUTED);
@@ -933,14 +899,11 @@ static void paint_colour(HDC hdc, SettingItem *si, int card_idx, int item_idx)
     RECT *rc = &si->ctrl_rc;
     BOOL hover = (card_idx == g_hover_card && item_idx == g_hover_item);
 
-
     COLORREF c = read_conf_colour(si->conf_key);
-
 
     fill_round(hdc, rc, c, 4);
     stroke_round(hdc, rc,
                  hover ? RHINO_ACCENT : RHINO_BORDER, 4);
-
 
     int luma = (GetRValue(c) * 299 + GetGValue(c) * 587
                 + GetBValue(c) * 114) / 1000;
@@ -961,12 +924,10 @@ static void paint_view(HDC hdc, int w, int h, int view_idx)
     if (view_idx < 0 || view_idx >= RHINO_SETTINGS_COUNT) return;
     SettingsView *v = &g_views[view_idx];
 
-
     RECT full = { 0, 0, w, h };
     HBRUSH bgBr = CreateSolidBrush(RHINO_BG_DEEP);
     FillRect(hdc, &full, bgBr);
     DeleteObject(bgBr);
-
 
     HRGN clip = CreateRectRgn(0, HEADER_H, w, h - FOOTER_H);
     SelectClipRgn(hdc, clip);
@@ -977,10 +938,8 @@ static void paint_view(HDC hdc, int w, int h, int view_idx)
     for (int c = 0; c < v->n_cards; c++) {
         SettingCard *card = &v->cards[c];
 
-
         fill_round(hdc, &card->card_rc, RHINO_BG_SURFACE, CARD_RADIUS);
         stroke_round(hdc, &card->card_rc, RHINO_BORDER, CARD_RADIUS);
-
 
         HFONT cf = g_font_label ? (HFONT)SelectObject(hdc, g_font_label) : NULL;
         SetTextColor(hdc, RHINO_TEXT_MUTED);
@@ -992,10 +951,8 @@ static void paint_view(HDC hdc, int w, int h, int view_idx)
                   DT_LEFT | DT_TOP | DT_SINGLELINE);
         if (cf) SelectObject(hdc, cf);
 
-
         for (int i = 0; i < card->n_items; i++) {
             SettingItem *si = &card->items[i];
-
 
             if (si->type != ST_BUTTON) {
                 if (g_font) SelectObject(hdc, g_font);
@@ -1003,7 +960,6 @@ static void paint_view(HDC hdc, int w, int h, int view_idx)
                 DrawTextA(hdc, si->label, -1, &si->label_rc,
                           DT_LEFT | DT_VCENTER | DT_SINGLELINE);
             }
-
 
             switch (si->type) {
               case ST_TOGGLE:
@@ -1019,11 +975,9 @@ static void paint_view(HDC hdc, int w, int h, int view_idx)
               case ST_STR:
               case ST_FILE:
               case ST_FONT:
-
                 stroke_round(hdc, &si->ctrl_rc, RHINO_BORDER, 4);
                 break;
               case ST_BUTTON: {
-
                 BOOL hovered = (g_hover_card == c && g_hover_item == i);
                 COLORREF bg = hovered ? RHINO_ACCENT : RHINO_ACCENT_DIM;
                 fill_round(hdc, &si->ctrl_rc, bg, 6);
@@ -1035,7 +989,6 @@ static void paint_view(HDC hdc, int w, int h, int view_idx)
                 break;
               }
             }
-
 
             if (si->desc && si->desc[0]) {
                 RECT dr = si->label_rc;
@@ -1053,11 +1006,9 @@ static void paint_view(HDC hdc, int w, int h, int view_idx)
         }
     }
 
-
     SelectClipRgn(hdc, NULL);
     DeleteObject(clip);
     paint_header(hdc, w, view_idx);
-
 
     RECT ftr = { 0, h - FOOTER_H, w, h };
     HBRUSH ftBg = CreateSolidBrush(RHINO_BG_HEADER);
@@ -1123,7 +1074,6 @@ static void copy_item_from_defaults(Conf *src, SettingItem *si)
     if (!src || !g_conf) return;
     switch (si->type) {
       case ST_TOGGLE:
-
         conf_set_bool(g_conf, si->conf_key, conf_get_bool(src, si->conf_key));
         break;
       case ST_CHOICE:
@@ -1152,17 +1102,14 @@ static void copy_item_from_defaults(Conf *src, SettingItem *si)
         break;
       }
       case ST_BUTTON:
-
         break;
     }
 }
-
 
 static void restore_defaults_for_view(int view_idx)
 {
     if (view_idx < 0 || view_idx >= RHINO_SETTINGS_COUNT) return;
     if (!g_conf) return;
-
 
     Conf *tmp = conf_new();
     if (!tmp) return;
@@ -1182,13 +1129,11 @@ static void restore_defaults_for_view(int view_idx)
 
     conf_free(tmp);
 
-
     if (view_idx == g_current_view) {
         load_view_values(view_idx);
         if (g_hwnd) InvalidateRect(g_hwnd, NULL, FALSE);
     }
 }
-
 
 static int show_restore_defaults_picker(HWND parent)
 {
@@ -1204,7 +1149,6 @@ static int show_restore_defaults_picker(HWND parent)
     AppendMenuA(m, MF_SEPARATOR, 0, NULL);
     for (int i = 0; i < RHINO_SETTINGS_COUNT; i++)
         AppendMenuA(m, MF_STRING, 200 + i, view_names[i]);
-
 
     POINT pt;
     GetCursorPos(&pt);
@@ -1227,7 +1171,6 @@ static void do_restore_defaults_button(void)
     if (choice == -2) return;
 
     if (choice == -1) {
-
         for (int v = 0; v < RHINO_SETTINGS_COUNT; v++)
             restore_defaults_for_view(v);
     } else {
@@ -1248,7 +1191,6 @@ static void handle_click(int view_idx, int card, int item, int pill)
         if (pill >= 0 && pill < si->n_opts)
             write_conf_int(si->conf_key, si->opt_values[pill]);
     } else if (si->type == ST_COLOUR) {
-
         static COLORREF cust_colours[16] = {
             RGB(0,0,0),       RGB(128,0,0),     RGB(0,128,0),     RGB(128,128,0),
             RGB(0,0,128),     RGB(128,0,128),   RGB(0,128,128),   RGB(192,192,192),
@@ -1266,7 +1208,6 @@ static void handle_click(int view_idx, int card, int item, int pill)
             write_conf_colour(si->conf_key, cc.rgbResult);
         }
     } else if (si->type == ST_BUTTON) {
-
         do_restore_defaults_button();
     }
 
@@ -1277,7 +1218,6 @@ static void handle_click(int view_idx, int card, int item, int pill)
 static void handle_browse(int view_idx, WORD btn_id)
 {
     if (view_idx < 0 || view_idx >= RHINO_SETTINGS_COUNT) return;
-
 
     int raw = btn_id - IDC_SETTINGS_BROWSE_BASE;
     int card = raw / 100;
@@ -1291,7 +1231,6 @@ static void handle_browse(int view_idx, WORD btn_id)
     if (!si->edit_hwnd) return;
 
     if (si->type == ST_FILE) {
-
         const char *filter;
         if (si->conf_key == CONF_keyfile)
             filter = "PuTTY Private Key (*.ppk)\0*.ppk\0All Files (*.*)\0*.*\0";
@@ -1322,7 +1261,6 @@ static void handle_browse(int view_idx, WORD btn_id)
         }
 
     } else if (si->type == ST_FONT) {
-
         FontSpec *fs = g_conf ? conf_get_fontspec(g_conf, si->conf_key) : NULL;
 
         LOGFONTA lf;
@@ -1330,7 +1268,6 @@ static void handle_browse(int view_idx, WORD btn_id)
         if (fs && fs->name)
             strncpy(lf.lfFaceName, fs->name, LF_FACESIZE - 1);
         if (fs) {
-
             HDC hdc = GetDC(g_dialog);
             int dpi = hdc ? GetDeviceCaps(hdc, LOGPIXELSY) : 96;
             if (hdc) ReleaseDC(g_dialog, hdc);
@@ -1348,7 +1285,6 @@ static void handle_browse(int view_idx, WORD btn_id)
                          CF_INITTOLOGFONTSTRUCT;
 
         if (ChooseFontA(&cf)) {
-
             int pt = cf.iPointSize / 10;
             if (pt <= 0) pt = 10;
             bool bold = (lf.lfWeight >= FW_BOLD);
@@ -1356,7 +1292,6 @@ static void handle_browse(int view_idx, WORD btn_id)
                                            lf.lfCharSet);
             conf_set_fontspec(g_conf, si->conf_key, newfs);
             fontspec_free(newfs);
-
 
             char desc[256];
             snprintf(desc, sizeof(desc), "%s, %dpt%s",
@@ -1376,11 +1311,9 @@ static LRESULT CALLBACK SettingsWndProc(HWND hwnd, UINT msg,
         HDC hdc = BeginPaint(hwnd, &ps);
         RECT rc;
         GetClientRect(hwnd, &rc);
-
         compute_layout(rc.right, rc.bottom, g_current_view);
         position_edits(g_current_view);
         paint_view(hdc, rc.right, rc.bottom, g_current_view);
-
 
         int viewport_h = rc.bottom - HEADER_H - FOOTER_H;
         SCROLLINFO si = { sizeof(si) };
@@ -1472,7 +1405,6 @@ static LRESULT CALLBACK SettingsWndProc(HWND hwnd, UINT msg,
         RECT rc;
         GetClientRect(hwnd, &rc);
         compute_layout(rc.right, rc.bottom, g_current_view);
-
         int viewport_h = rc.bottom - HEADER_H - FOOTER_H;
         int max_scroll = g_content_h - viewport_h;
         if (max_scroll < 0) max_scroll = 0;
@@ -1488,11 +1420,9 @@ static LRESULT CALLBACK SettingsWndProc(HWND hwnd, UINT msg,
       case WM_COMMAND: {
         WORD id    = LOWORD(wParam);
         WORD notif = HIWORD(wParam);
-
         if (!g_loading && (notif == EN_CHANGE || notif == EN_KILLFOCUS)) {
             save_edit_values(g_current_view);
         }
-
         if (notif == BN_CLICKED &&
             id >= IDC_SETTINGS_BROWSE_BASE &&
             id < IDC_SETTINGS_BROWSE_BASE + MAX_CARDS * 100 + MAX_CARD_ITEMS) {
@@ -1558,7 +1488,6 @@ static void create_all_edits(HINSTANCE hinst)
                 if (si->edit_hwnd && si->type == ST_STR && si->conf_key == CONF_password)
                     SendMessage(si->edit_hwnd, EM_LIMITTEXT, (WPARAM)RHINO_PASSWORD_MAX, 0);
 #endif
-
 
                 if (si->type == ST_FILE || si->type == ST_FONT) {
                     const char *btn_text = (si->type == ST_FONT)
@@ -1662,11 +1591,9 @@ void rhinossh_settings_create(HWND dialog, HFONT font, void *conf,
 
     if (!g_hwnd) return;
 
-
     SetWindowTheme(g_hwnd, L"DarkMode_Explorer", NULL);
 
     create_all_edits(hinst);
-
 
     for (int vi = 0; vi < RHINO_SETTINGS_COUNT; vi++)
         show_view_edits(vi, 0);
@@ -1675,7 +1602,6 @@ void rhinossh_settings_create(HWND dialog, HFONT font, void *conf,
 void rhinossh_settings_switch_view(int view)
 {
     if (!g_hwnd || view < 0 || view >= RHINO_SETTINGS_COUNT) return;
-
 
     if (g_current_view >= 0 && g_current_view < RHINO_SETTINGS_COUNT) {
         save_edit_values(g_current_view);
@@ -1688,11 +1614,9 @@ void rhinossh_settings_switch_view(int view)
     g_hover_pill = -1;
     g_scroll_y = 0;
 
-
     RECT rc;
     GetClientRect(g_hwnd, &rc);
     compute_layout(rc.right, rc.bottom, view);
-
 
     load_view_values(view);
     show_view_edits(view, 1);
@@ -1701,7 +1625,6 @@ void rhinossh_settings_switch_view(int view)
     ShowWindow(g_hwnd, SW_SHOW);
     g_visible = TRUE;
     InvalidateRect(g_hwnd, NULL, TRUE);
-
 
     if (g_dialog) {
         char title[128];

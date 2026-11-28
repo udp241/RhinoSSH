@@ -110,7 +110,6 @@ static void draw_msg_icon(HDC hdc, RECT *rc, int icon_type)
     }
 
     if (icon_type == 2) {
-
         HBRUSH br  = CreateSolidBrush(color);
         HBRUSH ob  = (HBRUSH)SelectObject(hdc, br);
         HPEN   pen = CreatePen(PS_SOLID, 1, color);
@@ -121,7 +120,6 @@ static void draw_msg_icon(HDC hdc, RECT *rc, int icon_type)
         Polygon(hdc, tri, 3);
         SelectObject(hdc, ob); SelectObject(hdc, op);
         DeleteObject(br); DeleteObject(pen);
-
         SetBkMode(hdc, TRANSPARENT);
         SetTextColor(hdc, RHINO_BG_DEEP);
         HFONT f = CreateFontW(-18, 0, 0, 0, FW_BOLD, FALSE, FALSE, FALSE,
@@ -133,7 +131,6 @@ static void draw_msg_icon(HDC hdc, RECT *rc, int icon_type)
         SelectObject(hdc, of);
         DeleteObject(f);
     } else {
-
         HBRUSH br  = CreateSolidBrush(color);
         HBRUSH ob  = (HBRUSH)SelectObject(hdc, br);
         HPEN   pen = CreatePen(PS_SOLID, 1, color);
@@ -173,7 +170,6 @@ static INT_PTR CALLBACK MsgBoxProc(HWND hwnd, UINT msg,
         SetWindowLongPtr(hwnd, GWLP_USERDATA, (LONG_PTR)s);
 
         rhinossh_apply_dark_dialog(hwnd);
-
 
         HWND parent = GetParent(hwnd);
         RECT rp, rd;
@@ -227,7 +223,6 @@ static INT_PTR CALLBACK MsgBoxProc(HWND hwnd, UINT msg,
 
       case WM_CLOSE:
         if (s) {
-
             s->result = IDCANCEL;
             EndDialog(hwnd, IDCANCEL);
         }
@@ -253,10 +248,8 @@ static LPDLGTEMPLATE build_msgbox_template(const char *caption,
                                            const char *text,
                                            MsgBoxState *s)
 {
-
     BYTE *buf = (BYTE *)calloc(1, 8192);
     if (!buf) return NULL;
-
 
     HDC hdc = GetDC(NULL);
     HFONT f = CreateFontW(-12, 0, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE,
@@ -282,7 +275,6 @@ static LPDLGTEMPLATE build_msgbox_template(const char *caption,
 
     BYTE *p = buf;
 
-
     DLGTEMPLATE *dlg = (DLGTEMPLATE *)p;
     dlg->style = DS_MODALFRAME | DS_CENTER | WS_POPUP | WS_CAPTION |
                  WS_SYSMENU | WS_VISIBLE | DS_SETFONT;
@@ -292,19 +284,14 @@ static LPDLGTEMPLATE build_msgbox_template(const char *caption,
     dlg->cx = (WORD)DLG_W; dlg->cy = (WORD)dlgH;
     p += sizeof(DLGTEMPLATE);
 
-
     write_word(&p, 0);
-
     write_word(&p, 0);
-
     wchar_t wcap[256];
     MultiByteToWideChar(CP_ACP, 0, caption ? caption : "RhinoSSH",
                         -1, wcap, 256);
     write_wstr(&p, wcap);
-
     write_word(&p, 9);
     write_wstr(&p, L"Segoe UI");
-
 
     int iconY = MARGIN + (rowH - ICON_SZ) / 2;
     p = ALIGN4(p);
@@ -320,7 +307,6 @@ static LPDLGTEMPLATE build_msgbox_template(const char *caption,
     write_word(&p, 0xFFFF); write_word(&p, 0x0082);
     write_word(&p, 0);
     write_word(&p, 0);
-
 
     int textY = MARGIN + (rowH - textH) / 2;
     p = ALIGN4(p);
@@ -338,7 +324,6 @@ static LPDLGTEMPLATE build_msgbox_template(const char *caption,
     MultiByteToWideChar(CP_ACP, 0, text ? text : "", -1, wtext, 4096);
     write_wstr(&p, wtext);
     write_word(&p, 0);
-
 
     int btnGap = 8;
     int btnTotalW = s->btn_count * BTN_W + (s->btn_count - 1) * btnGap;
@@ -384,7 +369,6 @@ int rhinossh_msgbox(HWND hWnd, LPCSTR lpText, LPCSTR lpCaption, UINT uType)
         &s);
 
     if (!tmpl) {
-
         typedef int (WINAPI *fnRealMB)(HWND, LPCSTR, LPCSTR, UINT);
         fnRealMB real = (fnRealMB)GetProcAddress(
             GetModuleHandleA("user32.dll"), "MessageBoxA");

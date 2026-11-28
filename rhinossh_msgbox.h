@@ -5,7 +5,6 @@
 
 int rhinossh_msgbox(HWND hWnd, LPCSTR lpText, LPCSTR lpCaption, UINT uType);
 
-
 #ifdef MessageBox
 #undef MessageBox
 #endif

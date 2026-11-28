@@ -470,7 +470,6 @@ static INT_PTR CALLBACK AboutProc(HWND hwnd, UINT msg,
 	    return 0;
 
 	  case IDA_WEB:
-	    /* Load web browser to check for RhinoSSH updates */
 	  {
 		char buffer[1024]="", vers[1024]="" ;
 		int i ;
@@ -896,17 +895,6 @@ static INT_PTR CALLBACK GenericMainDlgProc(HWND hwnd, UINT msg,
          * it's safe to actually show the window without risking setup
          * flicker.
          */
-        /* ==========================================================
-         * RhinoSSH: NUCLEAR REBUILD
-         *
-         * PuTTY has finished creating treeview + panel controls + base
-         * buttons. Now we DESTROY every child window — none of the
-         * PuTTY chrome survives. The only thing we keep is dp.data
-         * (the Conf pointer) so we can read/write SSH settings.
-         *
-         * Then we resize the dialog and build the RhinoSSH UI from
-         * scratch: branded sidebar + Quick Connect content overlay.
-         * ========================================================== */
         {
             /* Destroy every child window — safe loop that always grabs
              * the current first child (avoids stale sibling pointers). */
@@ -954,7 +942,6 @@ static INT_PTR CALLBACK GenericMainDlgProc(HWND hwnd, UINT msg,
                          SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER |
                          SWP_FRAMECHANGED);
 
-            /* Build the RhinoSSH UI from scratch */
             HFONT dfont = (HFONT)SendMessage(hwnd, WM_GETFONT, 0, 0);
             rhinossh_sidebar_create(hwnd, NULL, NULL, dfont);
 
@@ -1079,7 +1066,6 @@ static INT_PTR CALLBACK GenericMainDlgProc(HWND hwnd, UINT msg,
 	 * Only process WM_COMMAND once the dialog is fully formed.
 	 */
 	if (GetWindowLongPtr(hwnd, GWLP_USERDATA) == 1) {
-	    /* RhinoSSH: handle our custom controls first */
 	    if (msg == WM_COMMAND) {
 	        WORD rid = LOWORD(wParam);
 	        if (rid == IDC_RHINO_CONNECT) {

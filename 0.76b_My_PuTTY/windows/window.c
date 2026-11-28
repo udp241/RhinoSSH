@@ -7418,7 +7418,6 @@ if( !get_param("PUTTY") && conf_get_int(conf, CONF_disablealtgr) ) {
             }
 	    return 0;
 	}
-	/* RhinoSSH: Ctrl+Shift+H opens clipboard history picker */
 	if (wParam == 'H' && shift_state == 3) {
 	    PostMessage(wgs.term_hwnd, WM_COMMAND, IDM_CLIPHISTORY, 0);
 	    return 0;
@@ -8216,7 +8215,6 @@ static void wintw_clip_write(
     if (clipboard != CLIP_SYSTEM)
         return;
 
-    /* RhinoSSH: capture to clipboard history ring */
     clipring_add(data, len);
 
     len2 = WideCharToMultiByte(CP_ACP, 0, data, len, 0, 0, NULL, NULL);
@@ -8651,7 +8649,6 @@ static void process_clipdata(HGLOBAL clipdata, bool unicode)
 	    clipboard_contents = snewn(clipboard_length + 1, wchar_t);
 	    memcpy(clipboard_contents, p, clipboard_length * sizeof(wchar_t));
 	    clipboard_contents[clipboard_length] = L'\0';
-	    /* RhinoSSH: capture pasted text into clipboard history */
 	    clipring_add(clipboard_contents, clipboard_length);
 #ifdef MOD_PERSO
 		if( (GetPasteSize()==0) || (clipboard_length<=GetPasteSize()) || MessageBox(NULL,"Clipboard content is very large.\nAre you sure ?","Confirmation",MB_YESNO|MB_ICONWARNING)==IDYES )
@@ -8669,7 +8666,6 @@ static void process_clipdata(HGLOBAL clipdata, bool unicode)
 				clipboard_contents, i);
 	    clipboard_length = i - 1;
 	    clipboard_contents[clipboard_length] = L'\0';
-	    /* RhinoSSH: capture pasted text into clipboard history */
 	    clipring_add(clipboard_contents, clipboard_length);
 #ifdef MOD_PERSO
 		if( (GetPasteSize()==0) || (clipboard_length<=GetPasteSize()) || MessageBox(NULL,"Clipboard content is very large.\nAre you sure ?","Confirmation",MB_YESNO|MB_ICONWARNING)==IDYES )

@@ -41,11 +41,10 @@ int xyz_ReceiveData(Terminal *term, const u_char *buffer, int len);
 int GetZModemFlag(void) ;
 #endif
 
-/* RhinoSSH debug breadcrumb - displayed in crash handler */
 volatile int rhinossh_breadcrumb = 0;
-volatile int rhinossh_breadcrumb2 = 0;  /* sub-location */
-volatile int rhinossh_osc_type = 0;     /* last OSC number */
-volatile int rhinossh_term_line = 0;    /* source line marker */
+volatile int rhinossh_breadcrumb2 = 0;
+volatile int rhinossh_osc_type = 0;
+volatile int rhinossh_term_line = 0;
 
 #define VT52_PLUS
 
@@ -6724,7 +6723,7 @@ static void do_paint(Terminal *term)
 {
     rhinossh_breadcrumb = 50;
     rhinossh_term_line = 6699;
-    rhinossh_breadcrumb2 = 1; /* do_paint: entry */
+    rhinossh_breadcrumb2 = 1;
     
     int i, j, our_curs_y, our_curs_x;
     int rv, cursor;
@@ -6755,14 +6754,14 @@ static void do_paint(Terminal *term)
 			rhinossh_term_line = term->rows;
 			rhinossh_osc_type = term->cols;
 			for (i = 0; i < term->rows; i++) {
-				rhinossh_breadcrumb2 = 102; /* urlhack: lineptr call */
+				rhinossh_breadcrumb2 = 102;
 				rhinossh_term_line = i;
 				termline *lp = lineptr(term->disptop + i);
 				if (!lp || !lp->chars) {
 					if (lp) unlineptr(lp);
 					continue;
 				}
-				rhinossh_breadcrumb2 = 103; /* urlhack: char loop */
+				rhinossh_breadcrumb2 = 103;
 				int safe_cols = (lp->cols < term->cols) ? lp->cols : term->cols;
 			
 				for (j = 0; j < safe_cols; j++) {
@@ -6787,17 +6786,17 @@ static void do_paint(Terminal *term)
 	/* HACK: PuttyTray / Nutty : END */
 #endif
 
-    rhinossh_breadcrumb2 = 2; /* do_paint: after urlhack, alloc buffers */
-    rhinossh_term_line = term->cols; /* store cols for crash diagnosis */
+    rhinossh_breadcrumb2 = 2;
+    rhinossh_term_line = term->cols;
     chlen = 1024;
     ch = snewn(chlen, wchar_t);
-    rhinossh_breadcrumb2 = 201; /* after ch alloc */
+    rhinossh_breadcrumb2 = 201;
 
     newline = snewn(term->cols, termchar);
-    rhinossh_breadcrumb2 = 202; /* after newline alloc */
+    rhinossh_breadcrumb2 = 202;
 
     rv = (!term->rvideo ^ !term->in_vbell ? ATTR_REVERSE : 0);
-    rhinossh_breadcrumb2 = 203; /* after rv calc */
+    rhinossh_breadcrumb2 = 203;
 
     /* Depends on:
      * screen array, disptop, scrtop,
@@ -6819,9 +6818,9 @@ static void do_paint(Terminal *term)
 	    cursor |= TATTR_RIGHTCURS;
     } else
 	cursor = 0;
-    rhinossh_breadcrumb2 = 204; /* after cursor calc */
+    rhinossh_breadcrumb2 = 204;
     our_curs_y = term->curs.y - term->disptop;
-    rhinossh_breadcrumb2 = 3; /* do_paint: cursor bidi adjust, our_curs_y set */
+    rhinossh_breadcrumb2 = 3;
     {
 	/*
 	 * Adjust the cursor position:
@@ -6849,7 +6848,7 @@ static void do_paint(Terminal *term)
 	unlineptr(ldata);
     }
 
-    rhinossh_breadcrumb2 = 4; /* do_paint: before dispcursy invalidation */
+    rhinossh_breadcrumb2 = 4;
     /*
      * If the cursor is not where it was last time we painted, and
      * its previous position is visible on screen, invalidate its
@@ -6872,7 +6871,7 @@ static void do_paint(Terminal *term)
     }
     term->dispcursx = term->dispcursy = -1;
 
-    rhinossh_breadcrumb2 = 5; /* do_paint: entering main row loop */
+    rhinossh_breadcrumb2 = 5;
     /* The normal screen data */
     for (i = 0; i < term->rows; i++) {
 	termline *ldata;

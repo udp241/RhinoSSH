@@ -11,9 +11,7 @@ void clipring_init(void);
 void clipring_add(const wchar_t *text, int len);
 int  clipring_count(void);
 
-
 int  clipring_show_picker(HWND parent);
-
 
 const wchar_t *clipring_get(int index, int *out_len);
 

@@ -914,7 +914,6 @@ void load_open_settings_forced(char *filename, Conf *conf) {
                       conf, CONF_ctrlshiftins, CONF_ctrlshiftins_custom);
     read_clip_setting_forced(sesskey, "CtrlShiftCV", CLIPUI_EXPLICIT,
                       conf, CONF_ctrlshiftcv, CONF_ctrlshiftcv_custom);
-    /* RhinoSSH: always enable Ctrl+Shift+C/V */
     if (conf_get_int(conf, CONF_ctrlshiftcv) == CLIPUI_NONE)
         conf_set_int(conf, CONF_ctrlshiftcv, CLIPUI_EXPLICIT);
     /*

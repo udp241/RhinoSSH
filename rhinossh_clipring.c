@@ -26,7 +26,6 @@ void clipring_add(const wchar_t *text, int len)
     if (!text || len <= 0)
         return;
 
-
     int all_ws = 1;
     for (int i = 0; i < len; i++) {
         if (text[i] != L' ' && text[i] != L'\t' &&
@@ -38,10 +37,8 @@ void clipring_add(const wchar_t *text, int len)
     if (all_ws)
         return;
 
-
     if (len > CLIPRING_MAX_TEXTLEN - 1)
         len = CLIPRING_MAX_TEXTLEN - 1;
-
 
     if (g_count > 0) {
         int prev = (g_head - 1 + CLIPRING_MAX_ENTRIES) % CLIPRING_MAX_ENTRIES;
@@ -89,7 +86,6 @@ static void make_preview(const wchar_t *src, int srclen, wchar_t *dst, int dstma
         }
         dst[j++] = c;
     }
-
     while (j > 0 && dst[j-1] == L' ')
         j--;
     dst[j] = L'\0';
@@ -108,12 +104,10 @@ static LRESULT CALLBACK PickerProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lP
     switch (msg) {
       case WM_INITDIALOG:
       {
-
         if (rhinossh_is_dark_mode())
             rhinossh_apply_dark_dialog(hwnd);
 
         HWND hList = GetDlgItem(hwnd, IDC_CLIPLIST);
-
 
         g_picker_font = CreateFontW(
             -14, 0, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE,
@@ -138,7 +132,6 @@ static LRESULT CALLBACK PickerProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lP
 
         if (n > 0)
             SendMessage(hList, LB_SETCURSEL, 0, 0);
-
 
         HWND hParent = GetParent(hwnd);
         if (hParent) {
@@ -171,7 +164,6 @@ static LRESULT CALLBACK PickerProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lP
             return TRUE;
           case IDC_CLIPLIST:
             if (HIWORD(wParam) == LBN_DBLCLK) {
-
                 SendMessage(hwnd, WM_COMMAND, IDC_CLIPOK, 0);
                 return TRUE;
             }
@@ -203,22 +195,18 @@ static LRESULT CALLBACK PickerProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lP
     return FALSE;
 }
 
-
 static LPDLGTEMPLATE build_picker_template(void)
 {
-
     #define DLG_W  340
     #define DLG_H  260
     #define BTN_W   60
     #define BTN_H   14
     #define MARGIN   6
 
-
     BYTE *buf = (BYTE *)calloc(1, 4096);
     if (!buf) return NULL;
 
     BYTE *p = buf;
-
 
     DLGTEMPLATE *dlg = (DLGTEMPLATE *)p;
     dlg->style = DS_MODALFRAME | DS_CENTER | WS_POPUP | WS_CAPTION |
@@ -231,25 +219,19 @@ static LPDLGTEMPLATE build_picker_template(void)
     dlg->cy = DLG_H;
     p += sizeof(DLGTEMPLATE);
 
-
     *(WORD *)p = 0; p += sizeof(WORD);
-
     *(WORD *)p = 0; p += sizeof(WORD);
-
     const wchar_t *title = L"RhinoSSH - Clipboard History";
     int tlen = (int)(wcslen(title) + 1) * sizeof(wchar_t);
     memcpy(p, title, tlen);
     p += tlen;
-
     *(WORD *)p = 9; p += sizeof(WORD);
     const wchar_t *fname = L"Segoe UI";
     int flen = (int)(wcslen(fname) + 1) * sizeof(wchar_t);
     memcpy(p, fname, flen);
     p += flen;
 
-
     #define ALIGN4(ptr) (BYTE *)(((ULONG_PTR)(ptr) + 3) & ~3)
-
 
     p = ALIGN4(p);
     DLGITEMTEMPLATE *item = (DLGITEMTEMPLATE *)p;
@@ -262,14 +244,10 @@ static LPDLGTEMPLATE build_picker_template(void)
     item->cy = DLG_H - BTN_H - MARGIN * 3 - 2;
     item->id = IDC_CLIPLIST;
     p += sizeof(DLGITEMTEMPLATE);
-
     *(WORD *)p = 0xFFFF; p += sizeof(WORD);
     *(WORD *)p = 0x0083; p += sizeof(WORD);
-
     *(WORD *)p = 0; p += sizeof(WORD);
-
     *(WORD *)p = 0; p += sizeof(WORD);
-
 
     p = ALIGN4(p);
     item = (DLGITEMTEMPLATE *)p;
@@ -288,7 +266,6 @@ static LPDLGTEMPLATE build_picker_template(void)
     memcpy(p, ok, olen);
     p += olen;
     *(WORD *)p = 0; p += sizeof(WORD);
-
 
     p = ALIGN4(p);
     item = (DLGITEMTEMPLATE *)p;

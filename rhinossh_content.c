@@ -3,7 +3,6 @@
 #include <string.h>
 #include <stdio.h>
 
-
 #include "putty.h"
 #include "storage.h"
 
@@ -47,12 +46,10 @@ static HFONT g_font_small   = NULL;
 static HFONT g_font_label   = NULL;
 static int   g_current_view = 0;
 
-
 static HWND  g_host_edit    = NULL;
 static HWND  g_port_edit    = NULL;
 static HWND  g_sess_edit    = NULL;
 static HWND  g_save_btn     = NULL;
-
 
 static HWND  g_sess_list    = NULL;
 static HWND  g_sconn_btn    = NULL;
@@ -60,12 +57,10 @@ static HWND  g_sdel_btn     = NULL;
 static HWND  g_sload_btn    = NULL;
 static HWND  g_sess_search  = NULL;
 
-
 static char  g_loaded_sessname[256] = "";
 
 static int   g_active_proto = 0;
 static int   g_hover_proto  = -1;
-
 
 static int   g_active_sessions = 0;
 #define IDT_SESSION_REFRESH  7001
@@ -92,7 +87,6 @@ static void populate_session_list(void)
     if (!g_sess_list) return;
     SendMessageA(g_sess_list, LB_RESETCONTENT, 0, 0);
 
-
     char filter[128] = "";
     if (g_sess_search) {
         GetWindowTextA(g_sess_search, filter, sizeof(filter));
@@ -108,7 +102,6 @@ static void populate_session_list(void)
         if (sb->s[0] != '\0') {
             BOOL show = TRUE;
             if (filter[0]) {
-
                 char lc[256];
                 snprintf(lc, sizeof(lc), "%s", sb->s);
                 for (char *p = lc; *p; p++)
@@ -134,13 +127,11 @@ static void connect_saved_session(void)
     if (SendMessageA(g_sess_list, LB_GETTEXT, idx, (LPARAM)name) == LB_ERR)
         return;
 
-
     settings_r *sesskey = open_settings_r(name);
     if (sesskey) {
         load_open_settings(sesskey, g_conf);
         close_settings_r(sesskey);
     }
-
 
     PostMessage(g_dialog, WM_COMMAND,
                 MAKEWPARAM(IDC_RHINO_SESSCONNECT, BN_CLICKED), 0);
@@ -148,7 +139,6 @@ static void connect_saved_session(void)
 
     add_session_to_jumplist(name);
 }
-
 
 static void load_saved_session(void)
 {
@@ -173,9 +163,7 @@ static void load_saved_session(void)
         return;
     }
 
-
     snprintf(g_loaded_sessname, sizeof(g_loaded_sessname), "%s", name);
-
 
     if (g_host_edit)
         SetWindowTextA(g_host_edit, conf_get_str(g_conf, CONF_host));
@@ -199,7 +187,6 @@ static void delete_saved_session(void)
     if (SendMessageA(g_sess_list, LB_GETTEXT, idx, (LPARAM)name) == LB_ERR)
         return;
 
-
     char msg[512];
     snprintf(msg, sizeof(msg), "Delete session \"%s\"?", name);
     extern int rhinossh_msgbox(HWND, LPCSTR, LPCSTR, UINT);
@@ -208,7 +195,6 @@ static void delete_saved_session(void)
         return;
 
     del_settings(name);
-
     if (strcmp(g_loaded_sessname, name) == 0) {
         g_loaded_sessname[0] = '\0';
         if (g_content_hwnd) InvalidateRect(g_content_hwnd, NULL, FALSE);
@@ -229,7 +215,6 @@ static void save_current_session(void)
         return;
     }
 
-
     char host[512];
     GetWindowTextA(g_host_edit, host, sizeof(host));
     char portstr[16];
@@ -243,7 +228,6 @@ static void save_current_session(void)
     conf_set_int(g_conf, CONF_port, port);
     conf_set_int(g_conf, CONF_protocol, proto);
 
-
     char *errmsg = NULL;
     settings_w *sesskey = open_settings_w(name, &errmsg);
     if (sesskey) {
@@ -252,10 +236,8 @@ static void save_current_session(void)
     }
     if (errmsg) sfree(errmsg);
 
-
     populate_session_list();
     SetWindowTextA(g_sess_edit, "");
-
     g_loaded_sessname[0] = '\0';
     if (g_content_hwnd) InvalidateRect(g_content_hwnd, NULL, FALSE);
 
@@ -356,7 +338,6 @@ static BOOL CALLBACK count_sessions_proc(HWND hwnd, LPARAM lparam)
     char cls[64];
     int n = GetClassNameA(hwnd, cls, sizeof(cls));
     if (n <= 0) return TRUE;
-
     if (appname && strcmp(cls, appname) == 0)
         g_active_sessions++;
     return TRUE;
@@ -368,7 +349,6 @@ static void refresh_session_count(HWND hwnd)
     g_active_sessions = 0;
     EnumWindows(count_sessions_proc, 0);
     if (prev != g_active_sessions && hwnd) {
-
         InvalidateRect(hwnd, NULL, FALSE);
     }
 }
@@ -448,7 +428,6 @@ typedef struct {
     RECT proto_label;
     int proto_y;
     RECT save_label, save_input, save_btn_rc;
-
     RECT sess_list_rc, sconn_btn_rc, sdel_btn_rc, sload_btn_rc, sess_search_rc;
     RECT footer;
 } Layout;
@@ -461,7 +440,6 @@ static void compute_layout(int w, int h, Layout *L)
     y += 36;
     L->subtitle = (RECT){ x0, y, w - 28, y + 18 };
     y += 28;
-
 
     L->card1 = (RECT){ x0, y, w - 28, 0 };
     int cx = x0 + CARD_PAD_X, cw = (w - 28 - x0) - CARD_PAD_X * 2;
@@ -476,7 +454,6 @@ static void compute_layout(int w, int h, Layout *L)
     cy += LABEL_H + 6;
     L->proto_y = cy;
     cy += PILL_H + CARD_GAP;
-
     L->save_label = (RECT){ cx, cy, cx + cw, cy + LABEL_H };
     cy += LABEL_H + 4;
     L->save_input  = (RECT){ cx, cy, cx + cw - 80, cy + INPUT_H };
@@ -484,14 +461,11 @@ static void compute_layout(int w, int h, Layout *L)
     cy += INPUT_H + CARD_PAD_Y;
     L->card1.bottom = cy;
 
-
     y = cy + CARD_GAP;
-
 
     L->card2 = (RECT){ x0, y, w - 28, 0 };
     int sx = x0 + CARD_PAD_X, sw = (w - 28 - x0) - CARD_PAD_X * 2;
     int sy = y + CARD_PAD_Y;
-
     L->sess_search_rc = (RECT){ sx, sy, sx + sw, sy + INPUT_H };
     sy += INPUT_H + 10;
     int listH = h - FOOTER_H - sy - 60 - CARD_PAD_Y;
@@ -523,7 +497,6 @@ static void position_children(HWND hwnd)
         (r).left+1, (r).top+1, (r).right-(r).left-2, (r).bottom-(r).top-2, \
         SWP_NOZORDER | SWP_NOACTIVATE)
 
-
     SETPOS(g_host_edit, L.host_input);
     SETPOS(g_port_edit, L.port_input);
     SETPOS(g_sess_edit, L.save_input);
@@ -532,7 +505,6 @@ static void position_children(HWND hwnd)
         L.save_btn_rc.right - L.save_btn_rc.left,
         L.save_btn_rc.bottom - L.save_btn_rc.top,
         SWP_NOZORDER | SWP_NOACTIVATE);
-
 
     if (g_sess_search) SetWindowPos(g_sess_search, NULL,
         L.sess_search_rc.left, L.sess_search_rc.top,
@@ -605,7 +577,6 @@ static LRESULT CALLBACK ContentWndProc(HWND hwnd, UINT msg,
         Layout L;
         compute_layout(w, h, &L);
 
-
         HFONT of = g_font_title ? (HFONT)SelectObject(hdc, g_font_title) : NULL;
         SetBkMode(hdc, TRANSPARENT);
         SetTextColor(hdc, RHINO_TEXT);
@@ -613,9 +584,7 @@ static LRESULT CALLBACK ContentWndProc(HWND hwnd, UINT msg,
                   DT_LEFT | DT_VCENTER | DT_SINGLELINE);
         if (of) SelectObject(hdc, of);
 
-
         paint_status_pill(hdc, &L.pill);
-
 
         of = g_font_small ? (HFONT)SelectObject(hdc, g_font_small) : NULL;
         SetTextColor(hdc, RHINO_TEXT_MUTED);
@@ -633,7 +602,6 @@ static LRESULT CALLBACK ContentWndProc(HWND hwnd, UINT msg,
                   DT_LEFT | DT_TOP | DT_SINGLELINE | DT_END_ELLIPSIS);
         if (of) SelectObject(hdc, of);
 
-
         fill_round(hdc, &L.card1, RHINO_BG_SURFACE, CARD_RADIUS);
         stroke_round(hdc, &L.card1, RHINO_BORDER, CARD_RADIUS);
         paint_label(hdc, &L.host_label, "HOST");
@@ -642,15 +610,12 @@ static LRESULT CALLBACK ContentWndProc(HWND hwnd, UINT msg,
         stroke_round(hdc, &L.port_input, RHINO_BORDER, 4);
         paint_label(hdc, &L.proto_label, "PROTOCOL");
         paint_pills(hdc, L.card1.left + CARD_PAD_X, L.proto_y);
-
         paint_label(hdc, &L.save_label, "SAVE AS");
         stroke_round(hdc, &L.save_input, RHINO_BORDER, 4);
-
 
         if (L.card2.bottom > L.card2.top) {
             fill_round(hdc, &L.card2, RHINO_BG_SURFACE, CARD_RADIUS);
             stroke_round(hdc, &L.card2, RHINO_BORDER, CARD_RADIUS);
-
             RECT slabel = L.sess_search_rc;
             slabel.bottom = slabel.top - 4;
             slabel.top = slabel.bottom - LABEL_H;
@@ -683,7 +648,6 @@ static LRESULT CALLBACK ContentWndProc(HWND hwnd, UINT msg,
             return 0;
         }
         if (id == IDC_RHINO_SESSLIST && notif == LBN_DBLCLK) {
-
             connect_saved_session();
             return 0;
         }
@@ -821,10 +785,8 @@ void rhinossh_content_create(HWND dialog, HWND sidebar, HFONT font,
 
     if (!g_content_hwnd) return;
 
-
     refresh_session_count(g_content_hwnd);
     SetTimer(g_content_hwnd, IDT_SESSION_REFRESH, SESSION_REFRESH_MS, NULL);
-
 
     g_host_edit = CreateWindowExA(0, "EDIT", "",
         WS_CHILD | WS_VISIBLE | WS_TABSTOP | ES_AUTOHSCROLL,
@@ -842,7 +804,6 @@ void rhinossh_content_create(HWND dialog, HWND sidebar, HFONT font,
         WS_CHILD | WS_VISIBLE | WS_TABSTOP | BS_PUSHBUTTON,
         0, 0, 60, INPUT_H,
         g_content_hwnd, (HMENU)(ULONG_PTR)IDC_RHINO_SAVE, hinst, NULL);
-
 
     g_sess_list = CreateWindowExA(WS_EX_CLIENTEDGE, "LISTBOX", "",
         WS_CHILD | WS_TABSTOP | WS_VSCROLL |
@@ -866,7 +827,6 @@ void rhinossh_content_create(HWND dialog, HWND sidebar, HFONT font,
         0, 0, 200, INPUT_H,
         g_content_hwnd, (HMENU)(ULONG_PTR)IDC_RHINO_SESSSEARCH, hinst, NULL);
 
-
     HWND ctrls[] = { g_host_edit, g_port_edit, g_sess_edit, g_save_btn,
                      g_sess_list, g_sconn_btn, g_sdel_btn, g_sload_btn,
                      g_sess_search };
@@ -881,12 +841,9 @@ void rhinossh_content_create(HWND dialog, HWND sidebar, HFONT font,
     SendMessageW(g_sess_search, EM_SETCUEBANNER, TRUE,
                  (LPARAM)L"Search saved sessions...");
 
-
     show_view_controls(RHINO_VIEW_QUICKCONNECT);
 
-
     populate_session_list();
-
 
     hide_all_putty_controls(dialog, sidebar, g_content_hwnd);
 
@@ -906,7 +863,6 @@ void rhinossh_content_destroy(void)
     g_sess_search = NULL;
     g_current_view = 0;
 }
-
 
 void rhinossh_content_apply_to_putty(HWND dialog) { (void)dialog; }
 
@@ -937,11 +893,9 @@ HWND rhinossh_content_get_hwnd(void)
     return g_content_hwnd;
 }
 
-
 void rhinossh_content_autosave_on_close(void)
 {
     if (!g_conf || g_loaded_sessname[0] == '\0') return;
-
 
     if (g_host_edit && IsWindow(g_host_edit)) {
         char host[512];

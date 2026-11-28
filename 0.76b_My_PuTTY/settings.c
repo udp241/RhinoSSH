@@ -937,8 +937,7 @@ void save_open_settings(settings_w *sesskey, Conf *conf)
 
 #ifndef MOD_NOPASSWORD
     char pst[4096] ;
-    /* RhinoSSH: bounded. cryptpassword base64-expands in place, so cap the
-     * source at the 1023-char auto-login size instead of overflowing pst. */
+    /* cryptpassword base64-expands in place, so cap the source at 1023 */
     { const char *cp = conf_get_str(conf, CONF_password );
       if( cp && strlen(cp) <= 1023 ) { strcpy( pst, cp ) ; } else { pst[0]='\0'; } }
     MASKPASS(GetCryptSaltFlag(), pst);
@@ -1496,7 +1495,6 @@ void load_open_settings(settings_r *sesskey, Conf *conf)
                       conf, CONF_ctrlshiftins, CONF_ctrlshiftins_custom);
     read_clip_setting(sesskey, "CtrlShiftCV", CLIPUI_EXPLICIT,
                       conf, CONF_ctrlshiftcv, CONF_ctrlshiftcv_custom);
-    /* RhinoSSH: always enable Ctrl+Shift+C/V */
     if (conf_get_int(conf, CONF_ctrlshiftcv) == CLIPUI_NONE)
         conf_set_int(conf, CONF_ctrlshiftcv, CLIPUI_EXPLICIT);
     /*
@@ -1783,8 +1781,7 @@ void get_sesslist(struct sesslist *list, bool allocate)
 }
 #ifdef MOD_PERSO
 /* Print current password if kitty.password exists */
-/* RhinoSSH: disabled. This KiTTY debug helper writes the saved password in
- * clear text to "kitty.password" if that file exists next to the exe. */
+/* disabled, this KiTTY debug helper writes the saved password in clear text */
 #define RHINOSSH_NO_PASSWORD_DEBUG_FILE
 int DebugGetPassword( Conf *conf, const char *pwd ) {
 #ifdef RHINOSSH_NO_PASSWORD_DEBUG_FILE

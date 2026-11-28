@@ -36,7 +36,6 @@ static COLORREF btn_text(void) {
 static COLORREF btn_text_disabled(void) {
     return rhinossh_is_dark_mode() ? RHINO_TEXT_DISABLED : RGB(160, 160, 160);
 }
-
 static COLORREF btn_accent(void) {
     return rhinossh_is_dark_mode() ? RHINO_ACCENT       : RGB(50, 120, 210);
 }
@@ -47,7 +46,6 @@ static COLORREF btn_accent_press(void) {
     return rhinossh_is_dark_mode() ? RHINO_ACCENT_PRESS : RGB(30, 85, 170);
 }
 
-
 #define FLATBTN_SUBCLASS_ID 42100
 
 typedef struct {
@@ -55,7 +53,6 @@ typedef struct {
     int  pressed;
     int  is_default;
 } FlatBtnState;
-
 
 static int rc_indicator_size(void) {
     int sz = GetSystemMetrics(SM_CXMENUCHECK);
@@ -73,7 +70,6 @@ static void draw_flat_button(HWND hwnd, HDC hdc, RECT *rc, FlatBtnState *st)
 {
     BOOL enabled = IsWindowEnabled(hwnd);
     BOOL is_def  = st->is_default;
-
 
     COLORREF bg, border, text;
     if (!enabled) {
@@ -94,11 +90,9 @@ static void draw_flat_button(HWND hwnd, HDC hdc, RECT *rc, FlatBtnState *st)
         text   = is_def ? RHINO_TEXT_ON_ACCENT : btn_text();
     }
 
-
     HBRUSH hBr = CreateSolidBrush(bg);
     FillRect(hdc, rc, hBr);
     DeleteObject(hBr);
-
 
     HPEN hPen = CreatePen(PS_SOLID, 1, border);
     HPEN hOld = (HPEN)SelectObject(hdc, hPen);
@@ -110,7 +104,6 @@ static void draw_flat_button(HWND hwnd, HDC hdc, RECT *rc, FlatBtnState *st)
     SelectObject(hdc, hOld);
     DeleteObject(hPen);
 
-
     char btntext[256];
     GetWindowTextA(hwnd, btntext, sizeof(btntext));
 
@@ -119,7 +112,6 @@ static void draw_flat_button(HWND hwnd, HDC hdc, RECT *rc, FlatBtnState *st)
 
     HFONT hFont = (HFONT)SendMessage(hwnd, WM_GETFONT, 0, 0);
     HFONT hOldFont = hFont ? (HFONT)SelectObject(hdc, hFont) : NULL;
-
 
     if (GetFocus() == hwnd) {
         RECT frc = *rc;
@@ -134,17 +126,14 @@ static void draw_flat_button(HWND hwnd, HDC hdc, RECT *rc, FlatBtnState *st)
         SelectObject(hdc, hOldFont);
 }
 
-
 static void draw_flat_radio(HWND hwnd, HDC hdc, RECT *rc, FlatBtnState *st)
 {
     BOOL checked = (SendMessage(hwnd, BM_GETCHECK, 0, 0) == BST_CHECKED);
     BOOL enabled = IsWindowEnabled(hwnd);
 
-
     HBRUSH bgBr = CreateSolidBrush(dialog_bg());
     FillRect(hdc, rc, bgBr);
     DeleteObject(bgBr);
-
 
     int sz  = rc_indicator_size();
     int top = rc->top + ((rc->bottom - rc->top - sz) / 2);
@@ -155,7 +144,6 @@ static void draw_flat_radio(HWND hwnd, HDC hdc, RECT *rc, FlatBtnState *st)
     else if (checked || st->hover) ringColor = btn_accent();
     else                        ringColor = btn_border();
 
-
     HPEN pen   = CreatePen(PS_SOLID, 1, ringColor);
     HPEN op    = (HPEN)SelectObject(hdc, pen);
     HBRUSH ob  = (HBRUSH)SelectObject(hdc, GetStockObject(NULL_BRUSH));
@@ -163,7 +151,6 @@ static void draw_flat_radio(HWND hwnd, HDC hdc, RECT *rc, FlatBtnState *st)
     SelectObject(hdc, ob);
     SelectObject(hdc, op);
     DeleteObject(pen);
-
 
     if (checked) {
         HBRUSH dot = CreateSolidBrush(enabled ? btn_accent() : btn_text_disabled());
@@ -177,7 +164,6 @@ static void draw_flat_radio(HWND hwnd, HDC hdc, RECT *rc, FlatBtnState *st)
         DeleteObject(dot);
     }
 
-
     char text[256];
     int len = GetWindowTextA(hwnd, text, sizeof(text));
     HFONT f  = (HFONT)SendMessage(hwnd, WM_GETFONT, 0, 0);
@@ -188,7 +174,6 @@ static void draw_flat_radio(HWND hwnd, HDC hdc, RECT *rc, FlatBtnState *st)
         SetTextColor(hdc, enabled ? btn_text() : btn_text_disabled());
         SetBkMode(hdc, TRANSPARENT);
         DrawTextA(hdc, text, len, &tr, DT_LEFT | DT_VCENTER | DT_SINGLELINE);
-
 
         if (GetFocus() == hwnd) {
             SIZE ts;
@@ -205,7 +190,6 @@ static void draw_flat_radio(HWND hwnd, HDC hdc, RECT *rc, FlatBtnState *st)
     if (of) SelectObject(hdc, of);
 }
 
-
 static void draw_flat_check(HWND hwnd, HDC hdc, RECT *rc, FlatBtnState *st)
 {
     int  state    = (int)SendMessage(hwnd, BM_GETCHECK, 0, 0);
@@ -213,16 +197,13 @@ static void draw_flat_check(HWND hwnd, HDC hdc, RECT *rc, FlatBtnState *st)
     BOOL indeterm = (state == BST_INDETERMINATE);
     BOOL enabled  = IsWindowEnabled(hwnd);
 
-
     HBRUSH bgBr = CreateSolidBrush(dialog_bg());
     FillRect(hdc, rc, bgBr);
     DeleteObject(bgBr);
 
-
     int sz  = rc_indicator_size();
     int top = rc->top + ((rc->bottom - rc->top - sz) / 2);
     RECT ind = { rc->left, top, rc->left + sz, top + sz };
-
 
     COLORREF fillColor;
     if (!enabled)               fillColor = rhinossh_is_dark_mode() ? RHINO_BG_EDIT : RGB(240, 240, 240);
@@ -232,7 +213,6 @@ static void draw_flat_check(HWND hwnd, HDC hdc, RECT *rc, FlatBtnState *st)
     FillRect(hdc, &ind, boxBr);
     DeleteObject(boxBr);
 
-
     COLORREF borderColor;
     if (!enabled)                  borderColor = btn_text_disabled();
     else if (checked || st->hover) borderColor = btn_accent();
@@ -240,7 +220,6 @@ static void draw_flat_check(HWND hwnd, HDC hdc, RECT *rc, FlatBtnState *st)
     HBRUSH borderBr = CreateSolidBrush(borderColor);
     FrameRect(hdc, &ind, borderBr);
     DeleteObject(borderBr);
-
 
     if (checked || indeterm) {
         COLORREF mark = enabled ? RHINO_TEXT_ON_ACCENT : btn_text_disabled();
@@ -259,7 +238,6 @@ static void draw_flat_check(HWND hwnd, HDC hdc, RECT *rc, FlatBtnState *st)
         SelectObject(hdc, op);
         DeleteObject(pen);
     }
-
 
     char text[256];
     int len = GetWindowTextA(hwnd, text, sizeof(text));
@@ -300,7 +278,7 @@ static LRESULT CALLBACK FlatBtnSubProc(
         LONG btype = style & BS_TYPEMASK;
 
         BOOL isPush  = (btype == BS_PUSHBUTTON || btype == BS_DEFPUSHBUTTON ||
-                        btype == 0 );
+                        btype == 0);
         BOOL isRadio = (btype == BS_RADIOBUTTON || btype == BS_AUTORADIOBUTTON);
         BOOL isCheck = (btype == BS_CHECKBOX    || btype == BS_AUTOCHECKBOX  ||
                         btype == BS_3STATE      || btype == BS_AUTO3STATE);
@@ -363,7 +341,6 @@ static LRESULT CALLBACK FlatBtnSubProc(
     return DefSubclassProc(hwnd, msg, wParam, lParam);
 }
 
-
 static BOOL CALLBACK SubclassButtons(HWND hwnd, LPARAM lParam)
 {
     char cls[32];
@@ -376,7 +353,6 @@ static BOOL CALLBACK SubclassButtons(HWND hwnd, LPARAM lParam)
     LONG style = GetWindowLong(hwnd, GWL_STYLE);
     LONG btype = style & BS_TYPEMASK;
 
-
     BOOL isPush  = (btype == BS_PUSHBUTTON || btype == BS_DEFPUSHBUTTON ||
                     btype == 0);
     BOOL isRadio = (btype == BS_RADIOBUTTON || btype == BS_AUTORADIOBUTTON);
@@ -384,7 +360,6 @@ static BOOL CALLBACK SubclassButtons(HWND hwnd, LPARAM lParam)
                     btype == BS_3STATE      || btype == BS_AUTO3STATE);
     if (!isPush && !isRadio && !isCheck)
         return TRUE;
-
 
     if (GetProp(hwnd, "rhinoFlatBtn"))
         return TRUE;
@@ -416,13 +391,11 @@ int modernui_create_quickconnect(HWND hwnd, HINSTANCE hinst, HFONT font)
     int barW = rcClient.right;
     int y = 2;
 
-
     HWND hLabel = CreateWindowExA(0, "STATIC", "Quick Connect:",
         WS_CHILD | WS_VISIBLE | SS_CENTERIMAGE,
         QC_MARGIN, y, 90, QC_BAR_HEIGHT - 4,
         hwnd, (HMENU)(ULONG_PTR)IDC_QCLABEL, hinst, NULL);
     SendMessage(hLabel, WM_SETFONT, (WPARAM)font, TRUE);
-
 
     HWND hHost = CreateWindowExA(WS_EX_CLIENTEDGE, "EDIT", "",
         WS_CHILD | WS_VISIBLE | WS_TABSTOP | ES_AUTOHSCROLL,
@@ -431,13 +404,11 @@ int modernui_create_quickconnect(HWND hwnd, HINSTANCE hinst, HFONT font)
     SendMessage(hHost, WM_SETFONT, (WPARAM)font, TRUE);
     SendMessage(hHost, EM_SETCUEBANNER, TRUE, (LPARAM)L"hostname or IP");
 
-
     HWND hPort = CreateWindowExA(WS_EX_CLIENTEDGE, "EDIT", "22",
         WS_CHILD | WS_VISIBLE | WS_TABSTOP | ES_NUMBER,
         barW - 160, y + 2, 45, QC_BAR_HEIGHT - 8,
         hwnd, (HMENU)(ULONG_PTR)IDC_QCPORT, hinst, NULL);
     SendMessage(hPort, WM_SETFONT, (WPARAM)font, TRUE);
-
 
     HWND hBtn = CreateWindowExA(0, "BUTTON", "Connect",
         WS_CHILD | WS_VISIBLE | WS_TABSTOP | BS_PUSHBUTTON,
@@ -445,12 +416,10 @@ int modernui_create_quickconnect(HWND hwnd, HINSTANCE hinst, HFONT font)
         hwnd, (HMENU)(ULONG_PTR)IDC_QCCONNECT, hinst, NULL);
     SendMessage(hBtn, WM_SETFONT, (WPARAM)font, TRUE);
 
-
     FlatBtnState *st = (FlatBtnState *)calloc(1, sizeof(FlatBtnState));
     if (st)
         SetWindowSubclass(hBtn, FlatBtnSubProc, FLATBTN_SUBCLASS_ID,
                           (DWORD_PTR)st);
-
 
     if (rhinossh_is_dark_mode())
         rhinossh_apply_dark_dialog(hwnd);
@@ -485,7 +454,6 @@ static int  g_sidebar_full_x = 0;
 
 void modernui_create_sidebar_toggle(HWND hwnd, HINSTANCE hinst, HFONT font)
 {
-
     g_sidebar_collapsed = FALSE;
     g_sidebar_full_width = 0;
 }
@@ -497,20 +465,16 @@ int modernui_toggle_sidebar(HWND hwnd, HWND treeview_hwnd)
     MapWindowPoints(HWND_DESKTOP, hwnd, (POINT*)&tvrc, 2);
 
     if (!g_sidebar_collapsed) {
-
         g_sidebar_full_width = tvrc.right - tvrc.left;
         g_sidebar_full_x = tvrc.left;
-
 
         SetWindowPos(treeview_hwnd, NULL,
                      tvrc.left, tvrc.top,
                      SIDEBAR_COLLAPSED_W, tvrc.bottom - tvrc.top,
                      SWP_NOZORDER);
 
-
         HWND hStatic = FindWindowExA(hwnd, NULL, "STATIC", "Cate&gory:");
         if (hStatic) ShowWindow(hStatic, SW_HIDE);
-
 
         int shift = g_sidebar_full_width - SIDEBAR_COLLAPSED_W;
         HWND child = GetWindow(hwnd, GW_CHILD);
@@ -532,16 +496,13 @@ int modernui_toggle_sidebar(HWND hwnd, HWND treeview_hwnd)
 
         g_sidebar_collapsed = TRUE;
     } else {
-
         SetWindowPos(treeview_hwnd, NULL,
                      g_sidebar_full_x, tvrc.top,
                      g_sidebar_full_width, tvrc.bottom - tvrc.top,
                      SWP_NOZORDER);
 
-
         HWND hStatic = FindWindowExA(hwnd, NULL, "STATIC", "Cate&gory:");
         if (hStatic) ShowWindow(hStatic, SW_SHOW);
-
 
         int shift = g_sidebar_full_width - SIDEBAR_COLLAPSED_W;
         HWND child = GetWindow(hwnd, GW_CHILD);
@@ -550,7 +511,6 @@ int modernui_toggle_sidebar(HWND hwnd, HWND treeview_hwnd)
                 RECT crc;
                 GetWindowRect(child, &crc);
                 MapWindowPoints(HWND_DESKTOP, hwnd, (POINT*)&crc, 2);
-
                 if (crc.left >= g_sidebar_full_x) {
                     int newW = (crc.right - crc.left) - shift;
                     if (newW < 50) newW = crc.right - crc.left;

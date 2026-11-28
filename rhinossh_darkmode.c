@@ -35,14 +35,12 @@ static HBRUSH g_brAccent = NULL;
 #define DWMWA_TEXT_COLOR                     36
 #endif
 
-
 #ifndef DWMWCP_DEFAULT
 #define DWMWCP_DEFAULT       0
 #define DWMWCP_DONOTROUND    1
 #define DWMWCP_ROUND         2
 #define DWMWCP_ROUNDSMALL    3
 #endif
-
 
 #ifndef DWMWA_COLOR_DEFAULT
 #define DWMWA_COLOR_DEFAULT  0xFFFFFFFF
@@ -83,7 +81,6 @@ static int get_build(void)
     return 0;
 }
 
-
 static int has_win11_dwm(void)
 {
     return g_win_build >= 22000;
@@ -110,7 +107,6 @@ static LRESULT CALLBACK DarkBtnSubProc(
         if (!isGroupBox && !isRadioCheck)
             return DefSubclassProc(hwnd, msg, wParam, lParam);
 
-
         if (isGroupBox) {
             LRESULT lr = DefSubclassProc(hwnd, msg, wParam, lParam);
 
@@ -129,7 +125,6 @@ static LRESULT CALLBACK DarkBtnSubProc(
             RECT rc;
             GetClientRect(hwnd, &rc);
 
-
             RECT fr = rc;
             fr.top += sz.cy / 2;
 
@@ -138,7 +133,6 @@ static LRESULT CALLBACK DarkBtnSubProc(
             InflateRect(&fr, -1, -1);
             FrameRect(hdc, &fr, br);
             DeleteObject(br);
-
 
             if (len > 0) {
                 RECT tr;
@@ -161,7 +155,6 @@ static LRESULT CALLBACK DarkBtnSubProc(
             ReleaseDC(hwnd, hdc);
             return lr;
         }
-
 
         LRESULT lr = DefSubclassProc(hwnd, msg, wParam, lParam);
 
@@ -225,7 +218,6 @@ static LRESULT CALLBACK DarkBorderSubProc(
     switch (msg) {
       case WM_NCPAINT:
       {
-
         LRESULT lr = DefSubclassProc(hwnd, msg, wParam, lParam);
 
         HDC hdc = GetWindowDC(hwnd);
@@ -238,7 +230,6 @@ static LRESULT CALLBACK DarkBorderSubProc(
 
             HBRUSH br = CreateSolidBrush(RHINO_BORDER);
             FrameRect(hdc, &outer, br);
-
 
             LONG ex = GetWindowLong(hwnd, GWL_EXSTYLE);
             if (ex & WS_EX_CLIENTEDGE) {
@@ -258,7 +249,6 @@ static LRESULT CALLBACK DarkBorderSubProc(
     }
     return DefSubclassProc(hwnd, msg, wParam, lParam);
 }
-
 
 static void apply_dark_border(HWND hwnd)
 {
@@ -286,7 +276,6 @@ static BOOL CALLBACK dark_child_cb(HWND hwnd, LPARAM lParam)
 
     } else if (!_stricmp(cls, "SysHeader32") ||
                !_stricmp(cls, "ScrollBar")) {
-
         SetWindowTheme(hwnd, L"DarkMode_Explorer", NULL);
 
     } else if (!_stricmp(cls, "Button")) {
@@ -303,7 +292,6 @@ static BOOL CALLBACK dark_child_cb(HWND hwnd, LPARAM lParam)
         apply_dark_border(hwnd);
 
     } else if (!_stricmp(cls, "Static")) {
-
         SetWindowTheme(hwnd, L"", L"");
 
     } else if (!_stricmp(cls, "msctls_trackbar32") ||
@@ -367,12 +355,10 @@ void rhinossh_apply_dark_titlebar(HWND hwnd)
     if (!pDwmSetAttr)
         return;
 
-
     if (FAILED(pDwmSetAttr(hwnd, DWMWA_USE_IMMERSIVE_DARK_MODE,
                             &dark, sizeof(dark))))
         pDwmSetAttr(hwnd, DWMWA_USE_IMMERSIVE_DARK_MODE_OLD,
                      &dark, sizeof(dark));
-
 
     if (has_win11_dwm()) {
         COLORREF caption = RHINO_BG_HEADER;
@@ -385,7 +371,6 @@ void rhinossh_apply_dark_titlebar(HWND hwnd)
         pDwmSetAttr(hwnd, DWMWA_BORDER_COLOR,  &border,  sizeof(border));
         pDwmSetAttr(hwnd, DWMWA_WINDOW_CORNER_PREFERENCE,
                           &corner, sizeof(corner));
-
 
         rhinossh_register_breathing_border(hwnd);
     }
@@ -401,7 +386,6 @@ void rhinossh_apply_dark_dialog(HWND hwnd)
 
     EnumChildWindows(hwnd, dark_child_cb, 0);
 
-
     child = NULL;
     while ((child = FindWindowEx(hwnd, child, WC_TREEVIEW, NULL)) != NULL) {
         TreeView_SetBkColor   (child, RHINO_BG_DEEP);
@@ -409,7 +393,6 @@ void rhinossh_apply_dark_dialog(HWND hwnd)
         TreeView_SetLineColor (child, RHINO_BORDER);
         SetWindowTheme        (child, L"DarkMode_Explorer", NULL);
     }
-
 
     child = NULL;
     while ((child = FindWindowEx(hwnd, child, WC_LISTVIEW, NULL)) != NULL) {
@@ -421,9 +404,7 @@ void rhinossh_apply_dark_dialog(HWND hwnd)
 
     if (pFlushMenus) pFlushMenus();
 
-
     modernui_apply_flat_buttons(hwnd);
-
 
     RedrawWindow(hwnd, NULL, NULL,
                  RDW_FRAME | RDW_INVALIDATE | RDW_ALLCHILDREN |
@@ -467,7 +448,6 @@ HBRUSH rhinossh_dark_ctlcolor(HDC hdc, HWND hwndCtl, UINT msg)
 #define GLOW_CYCLE_MS      1800
 #define GLOW_TIMER_ID      0x5257
 
-
 #define GLOW_DIM_R   20
 #define GLOW_DIM_G   140
 #define GLOW_DIM_B   210
@@ -483,7 +463,6 @@ static COLORREF g_glow_last[GLOW_MAX_WINDOWS] = { 0 };
 
 static COLORREF glow_color_at(double phase01)
 {
-
     double s = (sin(phase01 * 2.0 * 3.14159265358979323846) + 1.0) * 0.5;
     int r = (int)(GLOW_DIM_R + (GLOW_BRT_R - GLOW_DIM_R) * s);
     int g = (int)(GLOW_DIM_G + (GLOW_BRT_G - GLOW_DIM_G) * s);
@@ -501,7 +480,6 @@ static void CALLBACK glow_timer_proc(HWND hwnd, UINT msg, UINT_PTR id, DWORD t)
 {
     (void)hwnd; (void)msg; (void)id; (void)t;
 
-
     g_glow_phase += (double)GLOW_TICK_MS / (double)GLOW_CYCLE_MS;
     if (g_glow_phase >= 1.0) g_glow_phase -= 1.0;
 
@@ -509,14 +487,12 @@ static void CALLBACK glow_timer_proc(HWND hwnd, UINT msg, UINT_PTR id, DWORD t)
     COLORREF dim = RGB(GLOW_DIM_R, GLOW_DIM_G, GLOW_DIM_B);
     HWND fg = GetForegroundWindow();
 
-
     int w = 0;
     for (int r = 0; r < g_glow_count; r++) {
         HWND h = g_glow_hwnds[r];
         if (!h || !IsWindow(h)) continue;
 
         COLORREF desired = (h == fg) ? lit : dim;
-
         if (g_glow_last[w] != desired) {
             glow_apply(h, desired);
             g_glow_last[w] = desired;
@@ -526,13 +502,11 @@ static void CALLBACK glow_timer_proc(HWND hwnd, UINT msg, UINT_PTR id, DWORD t)
         g_glow_hwnds[w] = h;
         w++;
     }
-
     for (int i = w; i < g_glow_count; i++) {
         g_glow_hwnds[i] = NULL;
         g_glow_last[i]  = 0;
     }
     g_glow_count = w;
-
 
     if (g_glow_count == 0 && g_glow_timer_hwnd) {
         KillTimer(g_glow_timer_hwnd, GLOW_TIMER_ID);
@@ -544,7 +518,6 @@ static void CALLBACK glow_timer_proc(HWND hwnd, UINT msg, UINT_PTR id, DWORD t)
 static void glow_start_timer_if_needed(void)
 {
     if (g_glow_timer_hwnd) return;
-
     g_glow_timer_hwnd = CreateWindowExA(
         0, "STATIC", "", 0, 0, 0, 0, 0,
         HWND_MESSAGE, NULL, GetModuleHandle(NULL), NULL);
@@ -555,7 +528,6 @@ static void glow_start_timer_if_needed(void)
 void rhinossh_register_breathing_border(HWND hwnd)
 {
     if (!hwnd || !has_win11_dwm() || !pDwmSetAttr) return;
-
     for (int i = 0; i < g_glow_count; i++)
         if (g_glow_hwnds[i] == hwnd) return;
     if (g_glow_count >= GLOW_MAX_WINDOWS) return;
@@ -570,7 +542,6 @@ void rhinossh_unregister_breathing_border(HWND hwnd)
     if (!hwnd) return;
     for (int i = 0; i < g_glow_count; i++) {
         if (g_glow_hwnds[i] == hwnd) {
-
             for (int j = i; j < g_glow_count - 1; j++) {
                 g_glow_hwnds[j] = g_glow_hwnds[j + 1];
                 g_glow_last[j]  = g_glow_last[j + 1];

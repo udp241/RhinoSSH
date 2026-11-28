@@ -392,8 +392,7 @@ void GetPasswordInConfig( char * p ) {
 	if( strlen(conf_get_str(conf,CONF_password)) == 0 ) return ;
 	/* On decrypte le password */	char bufpass[4096] ;
 	int len = strlen( conf_get_str(conf,CONF_password) ) ;
-	/* RhinoSSH: the only caller (ssh/userauth2-client.c) passes a 1024-byte
-	 * buffer, so never return more than 1023 chars + NUL. */
+	/* caller passes a 1024-byte buffer, so never return more than 1023 chars */
 	if( len>1023 ) { len = 1023 ; }
 	memcpy( bufpass, conf_get_str(conf,CONF_password), len ) ;
 	bufpass[len]='\0';

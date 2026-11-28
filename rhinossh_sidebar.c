@@ -9,7 +9,6 @@
 #include "rhinossh_content.h"
 #include "rhinossh_settings.h"
 
-
 extern void modal_about_box(HWND hwnd);
 
 
@@ -79,7 +78,6 @@ static SidebarItem g_items[MAX_ITEMS];
 static int g_item_count = 0;
 static int g_active_idx = -1;
 static int g_hover_idx  = -1;
-
 
 static BOOL g_collapsed = FALSE;
 #define SIDEBAR_W_EXPANDED  200
@@ -230,19 +228,15 @@ static void draw_icon(HDC hdc, int x, int y, IconType icon, COLORREF color)
         return;
       }
       case ICO_TERMINAL: {
-
         RoundRect(hdc, x, y + 1, x + 14, y + 10, 2, 2);
         MoveToEx(hdc, x + 5, y + 11, NULL); LineTo(hdc, x + 9, y + 11);
         MoveToEx(hdc, x + 7, y + 10, NULL); LineTo(hdc, x + 7, y + 12);
-
         MoveToEx(hdc, x + 3, y + 5, NULL); LineTo(hdc, x + 7, y + 5);
         break;
       }
       case ICO_WINDOW: {
-
         RoundRect(hdc, x, y + 1, x + 14, y + 13, 2, 2);
         MoveToEx(hdc, x, y + 4, NULL); LineTo(hdc, x + 14, y + 4);
-
         SelectObject(hdc, op);
         DeleteObject(pen);
         HBRUSH br = CreateSolidBrush(color);
@@ -253,19 +247,16 @@ static void draw_icon(HDC hdc, int x, int y, IconType icon, COLORREF color)
         return;
       }
       case ICO_LINK: {
-
         Arc(hdc, x, y + 2, x + 9, y + 11, x + 4, y + 2, x + 4, y + 11);
         Arc(hdc, x + 5, y + 2, x + 14, y + 11, x + 10, y + 11, x + 10, y + 2);
         MoveToEx(hdc, x + 4, y + 6, NULL); LineTo(hdc, x + 10, y + 6);
         break;
       }
       case ICO_PALETTE: {
-
         RoundRect(hdc, x, y + 2, x + 14, y + 13, 5, 5);
         SelectObject(hdc, op);
         DeleteObject(pen);
         HBRUSH br = CreateSolidBrush(color);
-
         RECT d1 = { x + 3, y + 4, x + 5, y + 6 };
         RECT d2 = { x + 9, y + 4, x + 11, y + 6 };
         RECT d3 = { x + 6, y + 8, x + 8, y + 10 };
@@ -277,20 +268,16 @@ static void draw_icon(HDC hdc, int x, int y, IconType icon, COLORREF color)
         return;
       }
       case ICO_PROXY: {
-
         Ellipse(hdc, x, y + 1, x + 14, y + 14);
         MoveToEx(hdc, x, y + 7, NULL);       LineTo(hdc, x + 14, y + 7);
         MoveToEx(hdc, x + 7, y + 1, NULL);   LineTo(hdc, x + 7, y + 14);
-
         Arc(hdc, x + 3, y + 1, x + 11, y + 14,
             x + 7, y + 1, x + 7, y + 14);
         break;
       }
       case ICO_BRUSH: {
-
         MoveToEx(hdc, x + 12, y + 1, NULL);  LineTo(hdc, x + 7, y + 6);
         MoveToEx(hdc, x + 13, y + 2, NULL);  LineTo(hdc, x + 8, y + 7);
-
         SelectObject(hdc, op);
         DeleteObject(pen);
         HBRUSH br = CreateSolidBrush(color);
@@ -305,10 +292,8 @@ static void draw_icon(HDC hdc, int x, int y, IconType icon, COLORREF color)
         return;
       }
       case ICO_SLIDER: {
-
         MoveToEx(hdc, x + 1, y + 4, NULL);   LineTo(hdc, x + 13, y + 4);
         MoveToEx(hdc, x + 1, y + 10, NULL);  LineTo(hdc, x + 13, y + 10);
-
         SelectObject(hdc, op);
         DeleteObject(pen);
         HBRUSH br = CreateSolidBrush(color);
@@ -321,14 +306,12 @@ static void draw_icon(HDC hdc, int x, int y, IconType icon, COLORREF color)
         return;
       }
       case ICO_LINK_CHAIN: {
-
         Ellipse(hdc, x + 1, y + 2, x + 7, y + 8);
         Ellipse(hdc, x + 7, y + 6, x + 13, y + 12);
         MoveToEx(hdc, x + 1, y + 13, NULL); LineTo(hdc, x + 13, y + 13);
         break;
       }
       case ICO_BOLT: {
-
         SelectObject(hdc, op);
         DeleteObject(pen);
         HBRUSH br = CreateSolidBrush(color);
@@ -360,7 +343,6 @@ static void paint_brand_header(HDC hdc, int w)
     FillRect(hdc, &rc, bg);
     DeleteObject(bg);
 
-
     int logoLeft = g_collapsed ? (w - 28) / 2 : 12;
     RECT logoRc = { logoLeft, 14, logoLeft + 28, 42 };
     HBRUSH logoBg = CreateSolidBrush(RHINO_ACCENT);
@@ -378,7 +360,6 @@ static void paint_brand_header(HDC hdc, int w)
               DT_CENTER | DT_VCENTER | DT_SINGLELINE);
     SelectObject(hdc, of);
     DeleteObject(logoFont);
-
 
     if (!g_collapsed) {
         HFONT bf = g_font_brand ? g_font_brand : g_font;
@@ -400,7 +381,6 @@ static void paint_brand_header(HDC hdc, int w)
         if (of) SelectObject(hdc, of);
     }
 
-
     RECT bdr = { 0, BRAND_HEIGHT - 1, w, BRAND_HEIGHT };
     HBRUSH bdrBr = CreateSolidBrush(RHINO_BORDER_SOFT);
     FillRect(hdc, &bdr, bdrBr);
@@ -416,12 +396,10 @@ static void paint_status_footer(HDC hdc, int w, int h)
     FillRect(hdc, &rc, bg);
     DeleteObject(bg);
 
-
     RECT bdr = { 0, y, w, y + 1 };
     HBRUSH bdrBr = CreateSolidBrush(RHINO_BORDER_SOFT);
     FillRect(hdc, &bdr, bdrBr);
     DeleteObject(bdrBr);
-
 
     int dotY = y + (FOOTER_HEIGHT - 6) / 2;
     int dotX = g_collapsed ? (w - 7) / 2 : 12;
@@ -432,7 +410,6 @@ static void paint_status_footer(HDC hdc, int w, int h)
     SelectObject(hdc, np);
     SelectObject(hdc, od);
     DeleteObject(dot);
-
 
     if (!g_collapsed) {
         HFONT sf = g_font_small ? g_font_small : g_font;
@@ -489,7 +466,6 @@ static void paint_items(HDC hdc, int w)
 
         COLORREF iconCol = is_active ? RHINO_ACCENT : RHINO_TEXT_MUTED;
         int iconY = it->bounds.top + (ITEM_HEIGHT - ICON_SIZE) / 2;
-
         int iconX = g_collapsed
             ? (w - ICON_SIZE) / 2
             : ICON_LEFT;
@@ -507,7 +483,6 @@ static void paint_items(HDC hdc, int w)
     SelectObject(hdc, of);
 }
 
-
 static void paint_toggle_btn(HDC hdc, int w)
 {
     int pad = 6;
@@ -516,7 +491,6 @@ static void paint_toggle_btn(HDC hdc, int w)
     g_toggle_rc.left   = g_toggle_rc.right - btnSize;
     g_toggle_rc.top    = pad;
     g_toggle_rc.bottom = g_toggle_rc.top + btnSize;
-
     if (g_collapsed) {
         g_toggle_rc.left = (w - btnSize) / 2;
         g_toggle_rc.right = g_toggle_rc.left + btnSize;
@@ -527,7 +501,6 @@ static void paint_toggle_btn(HDC hdc, int w)
         FillRect(hdc, &g_toggle_rc, hb);
         DeleteObject(hb);
     }
-
 
     HPEN pen = CreatePen(PS_SOLID, 2,
                          g_toggle_hover ? RHINO_ACCENT : RHINO_TEXT_MUTED);
@@ -557,7 +530,6 @@ static LRESULT CALLBACK SidebarWndProc(HWND hwnd, UINT msg,
         GetClientRect(hwnd, &rc);
         int w = rc.right - rc.left;
         int h = rc.bottom - rc.top;
-
 
         HBRUSH bg = CreateSolidBrush(RHINO_BG_SURFACE);
         FillRect(hdc, &rc, bg);
@@ -603,7 +575,6 @@ static LRESULT CALLBACK SidebarWndProc(HWND hwnd, UINT msg,
         int x = (short)LOWORD(lParam);
         int y = (short)HIWORD(lParam);
         POINT pt = {x, y};
-
         if (PtInRect(&g_toggle_rc, pt)) {
             rhinossh_sidebar_toggle_collapse();
             return 0;
@@ -617,7 +588,6 @@ static LRESULT CALLBACK SidebarWndProc(HWND hwnd, UINT msg,
             g_active_idx = idx;
             InvalidateRect(hwnd, NULL, FALSE);
 
-
             rhinossh_settings_hide();
             {
                 extern HWND rhinossh_content_get_hwnd(void);
@@ -625,12 +595,10 @@ static LRESULT CALLBACK SidebarWndProc(HWND hwnd, UINT msg,
                 if (ch) ShowWindow(ch, SW_SHOW);
             }
 
-
             if (strcmp(it->path, "Session") == 0) {
                 rhinossh_content_switch_view(0);
                 SetWindowTextA(g_dialog, "RhinoSSH 0.83 - Sessions");
             }
-
 
             if (g_treeview && IsWindow(g_treeview) && it->tv_item)
                 TreeView_SelectItem(g_treeview, it->tv_item);
@@ -638,7 +606,6 @@ static LRESULT CALLBACK SidebarWndProc(HWND hwnd, UINT msg,
         } else if (it->type == ITEM_SETTINGS) {
             g_active_idx = idx;
             InvalidateRect(hwnd, NULL, FALSE);
-
 
             {
                 extern HWND rhinossh_content_get_hwnd(void);
@@ -650,7 +617,6 @@ static LRESULT CALLBACK SidebarWndProc(HWND hwnd, UINT msg,
         } else if (it->type == ITEM_ACTION_ABOUT) {
             modal_about_box(g_dialog);
         } else if (it->type == ITEM_ACTION_ADVANCED) {
-
             if (g_treeview && IsWindow(g_treeview)) {
                 BOOL vis = IsWindowVisible(g_treeview);
                 ShowWindow(g_treeview, vis ? SW_HIDE : SW_SHOW);
@@ -664,7 +630,6 @@ static LRESULT CALLBACK SidebarWndProc(HWND hwnd, UINT msg,
 
       case WM_COMMAND:
         if (LOWORD(wParam) == IDC_RHINO_CONNECT) {
-
             PostMessage(g_dialog, WM_COMMAND,
                         MAKEWPARAM(IDC_RHINO_CONNECT, BN_CLICKED), 0);
             return 0;
@@ -673,7 +638,6 @@ static LRESULT CALLBACK SidebarWndProc(HWND hwnd, UINT msg,
 
       case WM_CTLCOLORBTN:
       case WM_CTLCOLORSTATIC:
-
         return SendMessage(g_dialog, msg, wParam, lParam);
 
       case WM_ERASEBKGND:
@@ -717,7 +681,6 @@ void rhinossh_sidebar_create(HWND dialog, HWND treeview, HWND tv_label,
     HINSTANCE hinst = (HINSTANCE)GetWindowLongPtr(dialog, GWLP_HINSTANCE);
     register_class_once(hinst);
 
-
     g_font_brand = CreateFontW(-14, 0, 0, 0, FW_SEMIBOLD, FALSE, FALSE, FALSE,
                                 DEFAULT_CHARSET, OUT_DEFAULT_PRECIS,
                                 CLIP_DEFAULT_PRECIS, CLEARTYPE_QUALITY,
@@ -728,7 +691,6 @@ void rhinossh_sidebar_create(HWND dialog, HWND treeview, HWND tv_label,
                                 CLIP_DEFAULT_PRECIS, CLEARTYPE_QUALITY,
                                 DEFAULT_PITCH | FF_DONTCARE,
                                 L"Segoe UI Variable");
-
 
     RECT dlgClient;
     GetClientRect(dialog, &dlgClient);
@@ -741,10 +703,8 @@ void rhinossh_sidebar_create(HWND dialog, HWND treeview, HWND tv_label,
     if (tv_label && IsWindow(tv_label))
         ShowWindow(tv_label, SW_HIDE);
 
-
     if (treeview && IsWindow(treeview))
         ShowWindow(treeview, SW_HIDE);
-
 
     g_sidebar_hwnd = CreateWindowExA(
         WS_EX_COMPOSITED, RHINO_SIDEBAR_CLASS, "",
@@ -754,13 +714,11 @@ void rhinossh_sidebar_create(HWND dialog, HWND treeview, HWND tv_label,
 
     if (!g_sidebar_hwnd) return;
 
-
     add_item(ITEM_SECTION, ICO_NONE, "WORKSPACE", NULL);
     int qc_idx = add_item(ITEM_PATH, ICO_FOLDER, "Sessions", "Session");
 
     add_item(ITEM_SECTION, ICO_NONE, "CONFIGURE", NULL);
     {
-
         int idx;
         idx = add_item(ITEM_SETTINGS, ICO_TERMINAL, "Terminal",   NULL);
         if (idx >= 0) g_items[idx].settings_view = 0;
@@ -789,7 +747,6 @@ void rhinossh_sidebar_create(HWND dialog, HWND treeview, HWND tv_label,
     }
                  add_item(ITEM_ACTION_ABOUT,    ICO_INFO, "About",       NULL);
 
-
     if (treeview && IsWindow(treeview)) {
         for (int i = 0; i < g_item_count; i++) {
             if (g_items[i].type == ITEM_PATH && g_items[i].path[0])
@@ -801,7 +758,6 @@ void rhinossh_sidebar_create(HWND dialog, HWND treeview, HWND tv_label,
 
     layout_items(sw);
 
-
     int btnY = BRAND_HEIGHT + CONNECT_PAD;
     g_connect_btn = CreateWindowExA(
         0, "BUTTON", "CONNECT",
@@ -810,7 +766,6 @@ void rhinossh_sidebar_create(HWND dialog, HWND treeview, HWND tv_label,
         g_sidebar_hwnd, (HMENU)(ULONG_PTR)IDC_RHINO_CONNECT, hinst, NULL);
     if (g_connect_btn && font)
         SendMessage(g_connect_btn, WM_SETFONT, (WPARAM)font, TRUE);
-
 
     if (g_connect_btn)
         modernui_apply_flat_buttons(g_sidebar_hwnd);
@@ -840,14 +795,12 @@ HWND rhinossh_sidebar_get_hwnd(void)
     return g_sidebar_hwnd;
 }
 
-
 void rhinossh_sidebar_toggle_collapse(void)
 {
     if (!g_sidebar_hwnd || !g_dialog) return;
 
     g_collapsed = !g_collapsed;
     int new_w = g_collapsed ? SIDEBAR_W_COLLAPSED : SIDEBAR_W_EXPANDED;
-
 
     RECT sr;
     GetWindowRect(g_sidebar_hwnd, &sr);
@@ -857,9 +810,7 @@ void rhinossh_sidebar_toggle_collapse(void)
     SetWindowPos(g_sidebar_hwnd, NULL, tl.x, tl.y, new_w, h,
                  SWP_NOZORDER | SWP_NOACTIVATE);
 
-
     layout_items(new_w);
-
 
     if (g_connect_btn) {
         if (g_collapsed) {
@@ -872,7 +823,6 @@ void rhinossh_sidebar_toggle_collapse(void)
                          SWP_NOZORDER | SWP_NOACTIVATE);
         }
     }
-
 
     RECT dr;
     GetClientRect(g_dialog, &dr);

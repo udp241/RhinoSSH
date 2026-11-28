@@ -8,7 +8,6 @@
 #include "rhinossh_modernui.h"
 #include "rhinossh_content.h"
 
-
 extern void modal_about_box(HWND hwnd);
 
 
@@ -225,7 +224,6 @@ static void paint_brand_header(HDC hdc, int w)
     FillRect(hdc, &rc, bg);
     DeleteObject(bg);
 
-
     RECT logoRc = { 12, 14, 40, 42 };
     HBRUSH logoBg = CreateSolidBrush(RHINO_ACCENT);
     FillRect(hdc, &logoRc, logoBg);
@@ -243,14 +241,12 @@ static void paint_brand_header(HDC hdc, int w)
     SelectObject(hdc, of);
     DeleteObject(logoFont);
 
-
     HFONT bf = g_font_brand ? g_font_brand : g_font;
     of = bf ? (HFONT)SelectObject(hdc, bf) : NULL;
     SetTextColor(hdc, RHINO_TEXT);
     RECT brandRc = { 48, 14, w - 8, 30 };
     DrawTextA(hdc, "RhinoSSH", -1, &brandRc,
               DT_LEFT | DT_VCENTER | DT_SINGLELINE);
-
 
     if (g_font_small) SelectObject(hdc, g_font_small);
     RECT pillRc = { 48, 32, 48 + 42, 32 + 14 };
@@ -262,7 +258,6 @@ static void paint_brand_header(HDC hdc, int w)
               DT_CENTER | DT_VCENTER | DT_SINGLELINE);
 
     if (of) SelectObject(hdc, of);
-
 
     RECT bdr = { 0, BRAND_HEIGHT - 1, w, BRAND_HEIGHT };
     HBRUSH bdrBr = CreateSolidBrush(RHINO_BORDER_SOFT);
@@ -279,12 +274,10 @@ static void paint_status_footer(HDC hdc, int w, int h)
     FillRect(hdc, &rc, bg);
     DeleteObject(bg);
 
-
     RECT bdr = { 0, y, w, y + 1 };
     HBRUSH bdrBr = CreateSolidBrush(RHINO_BORDER_SOFT);
     FillRect(hdc, &bdr, bdrBr);
     DeleteObject(bdrBr);
-
 
     int dotY = y + (FOOTER_HEIGHT - 6) / 2;
     HBRUSH dot = CreateSolidBrush(RHINO_SUCCESS);
@@ -294,7 +287,6 @@ static void paint_status_footer(HDC hdc, int w, int h)
     SelectObject(hdc, np);
     SelectObject(hdc, od);
     DeleteObject(dot);
-
 
     HFONT sf = g_font_small ? g_font_small : g_font;
     HFONT of = sf ? (HFONT)SelectObject(hdc, sf) : NULL;
@@ -373,7 +365,6 @@ static LRESULT CALLBACK SidebarWndProc(HWND hwnd, UINT msg,
         int w = rc.right - rc.left;
         int h = rc.bottom - rc.top;
 
-
         HBRUSH bg = CreateSolidBrush(RHINO_BG_SURFACE);
         FillRect(hdc, &rc, bg);
         DeleteObject(bg);
@@ -420,13 +411,11 @@ static LRESULT CALLBACK SidebarWndProc(HWND hwnd, UINT msg,
         if (it->type == ITEM_PATH) {
             g_active_idx = idx;
             InvalidateRect(hwnd, NULL, FALSE);
-
             if (g_treeview && IsWindow(g_treeview) && it->tv_item)
                 TreeView_SelectItem(g_treeview, it->tv_item);
         } else if (it->type == ITEM_ACTION_ABOUT) {
             modal_about_box(g_dialog);
         } else if (it->type == ITEM_ACTION_ADVANCED) {
-
             if (g_treeview && IsWindow(g_treeview)) {
                 BOOL vis = IsWindowVisible(g_treeview);
                 ShowWindow(g_treeview, vis ? SW_HIDE : SW_SHOW);
@@ -440,7 +429,6 @@ static LRESULT CALLBACK SidebarWndProc(HWND hwnd, UINT msg,
 
       case WM_COMMAND:
         if (LOWORD(wParam) == IDC_RHINO_CONNECT) {
-
             PostMessage(g_dialog, WM_COMMAND,
                         MAKEWPARAM(IDC_RHINO_CONNECT, BN_CLICKED), 0);
             return 0;
@@ -449,7 +437,6 @@ static LRESULT CALLBACK SidebarWndProc(HWND hwnd, UINT msg,
 
       case WM_CTLCOLORBTN:
       case WM_CTLCOLORSTATIC:
-
         return SendMessage(g_dialog, msg, wParam, lParam);
 
       case WM_ERASEBKGND:
@@ -493,7 +480,6 @@ void rhinossh_sidebar_create(HWND dialog, HWND treeview, HWND tv_label,
     HINSTANCE hinst = (HINSTANCE)GetWindowLongPtr(dialog, GWLP_HINSTANCE);
     register_class_once(hinst);
 
-
     g_font_brand = CreateFontW(-14, 0, 0, 0, FW_SEMIBOLD, FALSE, FALSE, FALSE,
                                 DEFAULT_CHARSET, OUT_DEFAULT_PRECIS,
                                 CLIP_DEFAULT_PRECIS, CLEARTYPE_QUALITY,
@@ -504,7 +490,6 @@ void rhinossh_sidebar_create(HWND dialog, HWND treeview, HWND tv_label,
                                 CLIP_DEFAULT_PRECIS, CLEARTYPE_QUALITY,
                                 DEFAULT_PITCH | FF_DONTCARE,
                                 L"Segoe UI Variable");
-
 
     RECT dlgClient;
     GetClientRect(dialog, &dlgClient);
@@ -517,10 +502,8 @@ void rhinossh_sidebar_create(HWND dialog, HWND treeview, HWND tv_label,
     if (tv_label && IsWindow(tv_label))
         ShowWindow(tv_label, SW_HIDE);
 
-
     if (treeview && IsWindow(treeview))
         ShowWindow(treeview, SW_HIDE);
-
 
     g_sidebar_hwnd = CreateWindowExA(
         0, RHINO_SIDEBAR_CLASS, "",
@@ -529,7 +512,6 @@ void rhinossh_sidebar_create(HWND dialog, HWND treeview, HWND tv_label,
         dialog, NULL, hinst, NULL);
 
     if (!g_sidebar_hwnd) return;
-
 
     add_item(ITEM_SECTION, ICO_NONE, "WORKSPACE", NULL);
     int qc_idx = add_item(ITEM_PATH, ICO_LIGHTNING, "Quick Connect", "Session");
@@ -542,7 +524,6 @@ void rhinossh_sidebar_create(HWND dialog, HWND treeview, HWND tv_label,
                  add_item(ITEM_ACTION_ADVANCED, ICO_DOTS, "Advanced...", NULL);
                  add_item(ITEM_ACTION_ABOUT,    ICO_INFO, "About",       NULL);
 
-
     if (treeview && IsWindow(treeview)) {
         for (int i = 0; i < g_item_count; i++) {
             if (g_items[i].type == ITEM_PATH && g_items[i].path[0])
@@ -554,7 +535,6 @@ void rhinossh_sidebar_create(HWND dialog, HWND treeview, HWND tv_label,
 
     layout_items(sw);
 
-
     int btnY = BRAND_HEIGHT + CONNECT_PAD;
     g_connect_btn = CreateWindowExA(
         0, "BUTTON", "CONNECT",
@@ -563,7 +543,6 @@ void rhinossh_sidebar_create(HWND dialog, HWND treeview, HWND tv_label,
         g_sidebar_hwnd, (HMENU)(ULONG_PTR)IDC_RHINO_CONNECT, hinst, NULL);
     if (g_connect_btn && font)
         SendMessage(g_connect_btn, WM_SETFONT, (WPARAM)font, TRUE);
-
 
     if (g_connect_btn)
         modernui_apply_flat_buttons(g_sidebar_hwnd);
