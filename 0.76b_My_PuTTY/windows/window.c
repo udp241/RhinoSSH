@@ -411,7 +411,8 @@ void RunSessionWithCurrentSettings( HWND hwnd, Conf * oldconf, const char * host
 	
 #ifndef MOD_NOPASSWORD
 	char pst[4096] ;
-	strcpy( pst, conf_get_str(newconf, CONF_password ) ) ;
+	{ const char *cp = conf_get_str(newconf, CONF_password );
+	  strncpy( pst, cp ? cp : "", sizeof(pst)-1 ) ; pst[sizeof(pst)-1]='\0'; }
 	MASKPASS(GetCryptSaltFlag(), pst);
 	if( pass != NULL ) { strcpy( pst, pass ) ; }
 	conf_set_str( newconf, CONF_password, pst ) ;
@@ -1115,13 +1116,15 @@ int WINAPI WinMain(HINSTANCE inst, HINSTANCE prev, LPSTR cmdline, int show)
 #ifdef MOD_PERSO
 #ifndef MOD_NOPASSWORD
 		} else if( !strcmp(p, "-pass") ) {
+			if( i+1 < argc ) {
 			i++ ;
 			char bufpass[1024] ;
-			strcpy( bufpass, argv[i] );
+			strncpy( bufpass, argv[i], sizeof(bufpass)-1 ); bufpass[sizeof(bufpass)-1]='\0';
 			MASKPASS( GetCryptSaltFlag(), bufpass ) ;
 			conf_set_str( conf, CONF_password, bufpass ) ;
-			memset( bufpass, 0, strlen(bufpass) ) ;
+			memset( bufpass, 0, sizeof(bufpass) ) ;
 			memset( argv[i], 0, strlen(argv[i]) ) ;
+			}
 #endif
 		} else if( !strcmp(p, "-auto_store_sshkey") || !strcmp(p, "-auto-store-sshkey") ) {
 			SetAutoStoreSSHKeyFlag( 1 ) ;
@@ -3866,9 +3869,8 @@ else if((UINT_PTR)wParam == TIMER_LOGROTATION) {  // log rotation
 /* rutty */
 #endif
 	    if ( !conf_get_bool(conf,CONF_warn_on_close) || session_closed ||
-		MessageBox(hwnd,
-			   "Are you sure you want to close this session?",
-			   str, MB_ICONWARNING | MB_OKCANCEL | MB_DEFBUTTON1)
+		MessageBox(hwnd,			   "Are you sure you want to close this session?",
+			   str, MB_ICONWARNING | MB_OKCANCEL | MB_DEFBUTTON1 | MB_SETFOREGROUND | MB_TOPMOST)
 		== IDOK) {
 #ifdef MOD_RUTTY
 			script_record_stop(&scriptdata);
