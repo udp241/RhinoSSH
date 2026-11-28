@@ -163,6 +163,12 @@ static void connect_saved_session(void)
     /* Tell dialog to connect */
     PostMessage(g_dialog, WM_COMMAND,
                 MAKEWPARAM(IDC_RHINO_SESSCONNECT, BN_CLICKED), 0);
+
+    /* Register this session in the taskbar jump list, stamped with this
+     * exe's real path (GetModuleFileName inside). Done AFTER the connect is
+     * posted, so a saved session always opens even if the jump-list rebuild
+     * misbehaves. */
+    add_session_to_jumplist(name);
 }
 
 /* Load a saved session into Conf for editing — does NOT connect.
