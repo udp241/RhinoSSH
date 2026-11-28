@@ -144,6 +144,9 @@ static void connect_saved_session(void)
 
     PostMessage(g_dialog, WM_COMMAND,
                 MAKEWPARAM(IDC_RHINO_SESSCONNECT, BN_CLICKED), 0);
+
+
+    add_session_to_jumplist(name);
 }
 
 
