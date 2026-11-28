@@ -562,12 +562,9 @@ void SaveDumpConfig( FILE *fp, Conf * conf ) {
 	fprintf( fp, "winscpoptions=%s\n", 		conf_get_str(conf,CONF_winscpoptions) ) ;
 	fprintf( fp, "winscprawsettings=%s\n", 		conf_get_str(conf,CONF_winscprawsettings) ) ;
 	fprintf( fp, "folder=%s\n", 			conf_get_str(conf,CONF_folder) ) ;
-	/* On decrypte le password */
-	char bufpass[4096] ;
-	memcpy( bufpass, conf_get_str(conf,CONF_password), 4095 ) ; bufpass[4095]='\0';
-	MASKPASS(GetCryptSaltFlag(),bufpass);
-	fprintf( fp, "password=%s\n",			bufpass ) ;
-	memset(bufpass,0,strlen(bufpass));
+	/* On decrypte le password */	/* RhinoSSH: never write the saved password into the dump (KiTTY wrote
+	 * it in clear text, and memcpy'd 4095 from a shorter string). */
+	fprintf( fp, "password=%s\n", ( conf_get_str(conf,CONF_password)[0] != '\0' ) ? "<set, not shown>" : "" ) ;
 
 	fprintf( fp, "autocommand=%s\n",		conf_get_str(conf,CONF_autocommand) ) ;
 	fprintf( fp, "autocommandout=%s\n",		conf_get_str(conf,CONF_autocommandout) ) ;

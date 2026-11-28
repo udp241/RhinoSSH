@@ -436,11 +436,12 @@ void save_open_settings_forced(char *filename, Conf *conf) {
 
 #ifndef MOD_NOPASSWORD
     char pst[4096] ;
-    strcpy( pst, conf_get_str(conf, CONF_password ) );
+    { const char *cp = conf_get_str(conf, CONF_password );
+      if( cp && strlen(cp) <= 1023 ) { strcpy( pst, cp ) ; } else { pst[0]='\0'; } }
     MASKPASS(GetCryptSaltFlag(),pst);
     cryptpassword( GetCryptSaltFlag(), pst, conf_get_str(conf, CONF_host), conf_get_str(conf, CONF_termtype) ) ;
     write_setting_s_forced(sesskey, "Password", pst);
-    memset(pst,0,strlen(pst));
+    smemclr(pst, sizeof(pst));
 #endif
     write_setting_i_forced(sesskey, "CtrlTabSwitch", conf_get_int(conf, CONF_ctrl_tab_switch));
     write_setting_s_forced(sesskey, "Comment", conf_get_str(conf, CONF_comment) );
@@ -1091,11 +1092,11 @@ void load_open_settings_forced(char *filename, Conf *conf) {
 	char pst[4096] ;
 	if( strlen(conf_get_str(conf, CONF_password))<=4095 ) { strcpy( pst, conf_get_str(conf, CONF_password) ) ; }
 	else { memcpy( pst, conf_get_str( conf, CONF_password ), 4095 ) ; pst[4095] = '\0' ; }
-	decryptpassword( GetCryptSaltFlag(), pst, conf_get_str(conf, CONF_host), conf_get_str(conf, CONF_termtype) ) ;
+	decryptpassword( GetCryptSaltFlag(), pst, conf_get_str(conf, CONF_host), conf_get_str(conf, CONF_termtype) ) ;	if( strlen( pst ) > 1023 ) { pst[0] = '\0' ; }
 	if( strlen( pst ) > 0 ) { DebugGetPassword( conf, pst ) ; }
 	MASKPASS(GetCryptSaltFlag(),pst);
 	conf_set_str( conf, CONF_password, pst ) ;
-	memset(pst,0,strlen(pst));
+	smemclr(pst, sizeof(pst));
     }
 #else
 	conf_set_str( conf, CONF_password, "" ) ;

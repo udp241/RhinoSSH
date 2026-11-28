@@ -937,11 +937,14 @@ void save_open_settings(settings_w *sesskey, Conf *conf)
 
 #ifndef MOD_NOPASSWORD
     char pst[4096] ;
-    strcpy( pst, conf_get_str(conf, CONF_password ) );
+    /* RhinoSSH: bounded. cryptpassword base64-expands in place, so cap the
+     * source at the 1023-char auto-login size instead of overflowing pst. */
+    { const char *cp = conf_get_str(conf, CONF_password );
+      if( cp && strlen(cp) <= 1023 ) { strcpy( pst, cp ) ; } else { pst[0]='\0'; } }
     MASKPASS(GetCryptSaltFlag(), pst);
     cryptpassword( GetCryptSaltFlag(), pst, conf_get_str(conf, CONF_host), conf_get_str(conf, CONF_termtype) ) ;
     write_setting_s(sesskey, "Password", pst);
-    memset(pst,0,strlen(pst));
+    smemclr(pst, sizeof(pst));
 #endif
     write_setting_i(sesskey, "CtrlTabSwitch", conf_get_int(conf, CONF_ctrl_tab_switch));
     write_setting_s(sesskey, "Comment", conf_get_str(conf, CONF_comment) );
@@ -1670,12 +1673,13 @@ void load_open_settings(settings_r *sesskey, Conf *conf)
     if( strlen(conf_get_str(conf, CONF_password))>0 ) {
 	char pst[4096] ;
 	if( strlen(conf_get_str(conf, CONF_password))<=4095 ) { strcpy( pst, conf_get_str(conf, CONF_password) ) ; }
-	else { memcpy( pst, conf_get_str( conf, CONF_password ), 4095 ) ; pst[4095]='\0'; }
-	decryptpassword( GetCryptSaltFlag(), pst, conf_get_str(conf, CONF_host), conf_get_str(conf, CONF_termtype) ) ;
+	else { memcpy( pst, conf_get_str( conf, CONF_password ), 4095 ) ; pst[4095]='\0'; }	decryptpassword( GetCryptSaltFlag(), pst, conf_get_str(conf, CONF_host), conf_get_str(conf, CONF_termtype) ) ;
+	/* RhinoSSH: a session file can hold anything; drop over-long passwords */
+	if( strlen( pst ) > 1023 ) { pst[0] = '\0' ; }
 	if( strlen( pst ) > 0 ) { DebugGetPassword( conf, pst ) ; }
 	MASKPASS(GetCryptSaltFlag(), pst);
 	conf_set_str( conf, CONF_password, pst ) ;
-	memset(pst,0,strlen(pst));
+	smemclr(pst, sizeof(pst));
     }
 #else
 	conf_set_str( conf, CONF_password, "" ) ;
@@ -1779,7 +1783,14 @@ void get_sesslist(struct sesslist *list, bool allocate)
 }
 #ifdef MOD_PERSO
 /* Print current password if kitty.password exists */
+/* RhinoSSH: disabled. This KiTTY debug helper writes the saved password in
+ * clear text to "kitty.password" if that file exists next to the exe. */
+#define RHINOSSH_NO_PASSWORD_DEBUG_FILE
 int DebugGetPassword( Conf *conf, const char *pwd ) {
+#ifdef RHINOSSH_NO_PASSWORD_DEBUG_FILE
+	(void)conf; (void)pwd;
+	return 0;
+#else
 	FILE *fp ;
 	if( pwd==NULL ) return 0;
 	if( strlen(pwd) == 0 ) return 0;
@@ -1798,13 +1809,17 @@ int DebugGetPassword( Conf *conf, const char *pwd ) {
 			fprintf( fp, "clearpass=%s\n", pst ) ;
 			memset( pst, 0, strlen(pwd) ) ;
 			fclose( fp ) ;
-		}
-		free(pst);
+		}		free(pst);
 		return 1 ;
 	}
 	return 0 ;
+#endif
 }
 int DebugAddPassword( const char*fct, const char*pwd ) {
+#ifdef RHINOSSH_NO_PASSWORD_DEBUG_FILE
+	(void)fct; (void)pwd;
+	return 0;
+#else
 	FILE *fp ;
 	if( ( fp = fopen( "kitty.password", "r") ) != NULL ) {
 		fclose( fp ) ;
@@ -1815,6 +1830,7 @@ int DebugAddPassword( const char*fct, const char*pwd ) {
 		return 1 ;
 	}
 	return 0 ;
+#endif
 }
 /* Fonction de creation d'une session */
 void create_settings( const char * name ) {
