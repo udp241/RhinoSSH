@@ -15,6 +15,16 @@
 #endif
 
 
+#ifndef MOD_NOPASSWORD
+#define RHINO_PASSWORD_MAX  1023
+void MASKPASS(const int mode, char *password);
+int  GetCryptSaltFlag(void);
+#define RHINO_LOGIN_ITEMS   3
+#else
+#define RHINO_LOGIN_ITEMS   2
+#endif
+
+
 typedef enum { ST_TOGGLE, ST_CHOICE, ST_INT, ST_STR, ST_FILE, ST_FONT, ST_COLOUR, ST_BUTTON } SettingType;
 
 #define MAX_OPTS  6
@@ -133,8 +143,11 @@ static SettingsView g_views[RHINO_SETTINGS_COUNT] = {
         "Connection", "Login credentials, SSH options, and keepalive.",
         4,
         {
-            { "LOGIN", 2, {
+            { "LOGIN", RHINO_LOGIN_ITEMS, {
                 { "Username",       ST_STR, CONF_username,   .desc="Who to log in as (blank = ask every time)" },
+#ifndef MOD_NOPASSWORD
+                { "Password",       ST_STR, CONF_password,   .desc="Saved with the session and sent at login (blank = ask every time)" },
+#endif
                 { "Remote command", ST_STR, CONF_remote_cmd, .desc="Run this command right after connecting" },
             }},
             { "SSH OPTIONS", 3, {
@@ -521,6 +534,33 @@ static void write_conf_str(int key, const char *val)
     if (g_conf) conf_set_str(g_conf, key, val);
 }
 
+#ifndef MOD_NOPASSWORD
+
+static void password_to_edit(HWND edit)
+{
+    char buf[RHINO_PASSWORD_MAX + 1];
+    const char *masked = read_conf_str(CONF_password);
+    size_t n = masked ? strlen(masked) : 0;
+    if (n > RHINO_PASSWORD_MAX) n = RHINO_PASSWORD_MAX;
+    memcpy(buf, masked ? masked : "", n);
+    buf[n] = '\0';
+    MASKPASS(GetCryptSaltFlag(), buf);
+    SetWindowTextA(edit, buf);
+    smemclr(buf, sizeof(buf));
+}
+
+static void password_from_edit(HWND edit)
+{
+    char buf[RHINO_PASSWORD_MAX + 1];
+    buf[0] = '\0';
+    GetWindowTextA(edit, buf, sizeof(buf));
+    buf[RHINO_PASSWORD_MAX] = '\0';
+    MASKPASS(GetCryptSaltFlag(), buf);
+    write_conf_str(CONF_password, buf);
+    smemclr(buf, sizeof(buf));
+}
+#endif
+
 
 static COLORREF read_conf_colour(int slot)
 {
@@ -568,6 +608,11 @@ static void load_view_values(int view_idx)
                     snprintf(buf, sizeof(buf), "%d", read_conf_int(si->conf_key));
                     SetWindowTextA(si->edit_hwnd, buf);
                 } else if (si->type == ST_STR) {
+#ifndef MOD_NOPASSWORD
+                    if (si->conf_key == CONF_password)
+                        password_to_edit(si->edit_hwnd);
+                    else
+#endif
                     SetWindowTextA(si->edit_hwnd, read_conf_str(si->conf_key));
                 } else if (si->type == ST_FILE) {
                     Filename *fn = conf_get_filename(g_conf, si->conf_key);
@@ -608,6 +653,12 @@ static void save_edit_values(int view_idx)
                 int val = atoi(buf);
                 write_conf_int(si->conf_key, val);
             } else if (si->type == ST_STR) {
+#ifndef MOD_NOPASSWORD
+                if (si->conf_key == CONF_password) {
+                    password_from_edit(si->edit_hwnd);
+                    continue;
+                }
+#endif
                 char buf[512];
                 GetWindowTextA(si->edit_hwnd, buf, sizeof(buf));
                 write_conf_str(si->conf_key, buf);
@@ -1490,6 +1541,10 @@ static void create_all_edits(HINSTANCE hinst)
                 if (si->type == ST_FONT) style |= ES_READONLY;
                 if (si->type == ST_STR && si->conf_key == CONF_proxy_password)
                     style |= ES_PASSWORD;
+#ifndef MOD_NOPASSWORD
+                if (si->type == ST_STR && si->conf_key == CONF_password)
+                    style |= ES_PASSWORD;
+#endif
                 si->edit_hwnd = CreateWindowExA(
                     0, "EDIT", "",
                     style,
@@ -1499,6 +1554,10 @@ static void create_all_edits(HINSTANCE hinst)
                     hinst, NULL);
                 if (si->edit_hwnd && g_font)
                     SendMessage(si->edit_hwnd, WM_SETFONT, (WPARAM)g_font, TRUE);
+#ifndef MOD_NOPASSWORD
+                if (si->edit_hwnd && si->type == ST_STR && si->conf_key == CONF_password)
+                    SendMessage(si->edit_hwnd, EM_LIMITTEXT, (WPARAM)RHINO_PASSWORD_MAX, 0);
+#endif
 
 
                 if (si->type == ST_FILE || si->type == ST_FONT) {
@@ -1522,6 +1581,9 @@ static void create_all_edits(HINSTANCE hinst)
 
 static void destroy_all_edits(void)
 {
+
+    BOOL was_loading = g_loading;
+    g_loading = TRUE;
     for (int vi = 0; vi < RHINO_SETTINGS_COUNT; vi++) {
         SettingsView *v = &g_views[vi];
         for (int c = 0; c < v->n_cards; c++) {
@@ -1537,6 +1599,7 @@ static void destroy_all_edits(void)
             }
         }
     }
+    g_loading = was_loading;
 }
 
 
