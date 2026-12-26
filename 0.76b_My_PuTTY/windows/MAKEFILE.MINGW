@@ -616,7 +616,7 @@ cmdline.o: ../cmdline.c ../putty.h ../defs.h ../puttyps.h ../network.h \
 		../misc.h ../marshal.h ../ssh/signal-list.h ../windows/platform.h \
 		../unix/unix.h ../puttymem.h ../tree234.h \
 		../windows/help.h ../charset/charset.h
-	$(CC) $(COMPAT) $(CFLAGS) $(XFLAGS) -c ../cmdline.c -DMASTER_PASSWORD=`cat ../../masterpassword.txt`
+	$(CC) $(COMPAT) $(CFLAGS) $(XFLAGS) -c ../cmdline.c -DMASTER_PASSWORD=`if [ -f ../../masterpassword.txt ]; then cat ../../masterpassword.txt; else printf '"ToBeDefined"'; fi`
 
 conf.o: ../utils/conf.c ../tree234.h ../putty.h ../defs.h ../puttyps.h \
 		../network.h ../misc.h ../marshal.h ../ssh/signal-list.h \
@@ -1016,7 +1016,7 @@ settings.o: ../settings.c ../putty.h ../storage.h ../ssh/gssc.h ../ssh/gss.h \
 		../ssh/signal-list.h ../ssh/pgssapi.h ../windows/platform.h \
 		../unix/unix.h ../puttymem.h ../tree234.h \
 		../windows/help.h ../charset/charset.h
-	$(CC) $(COMPAT) $(CFLAGS) $(XFLAGS) -c ../settings.c -DMASTER_PASSWORD=`cat ../../masterpassword.txt`
+	$(CC) $(COMPAT) $(CFLAGS) $(XFLAGS) -c ../settings.c -DMASTER_PASSWORD=`if [ -f ../../masterpassword.txt ]; then cat ../../masterpassword.txt; else printf '"ToBeDefined"'; fi`
 
 sftp.o: ../ssh/sftp.c ../misc.h ../tree234.h ../ssh/sftp.h ../defs.h ../puttymem.h \
 		../marshal.h
@@ -1792,7 +1792,7 @@ window.o: ../windows/window.c ../putty.h ../terminal/terminal.h ../storage.h \
 	-DBUILD_TIME=`date +'"%d/%m/%Y-%H:%M:%S(%Z)"'` \
 	-DBUILD_VERSION=`cat version_major.txt` \
 	-DBUILD_SUBVERSION=`cat version_minor.txt` \
-	-DMASTER_PASSWORD=`cat ../../masterpassword.txt` \
+	-DMASTER_PASSWORD=`if [ -f ../../masterpassword.txt ]; then cat ../../masterpassword.txt; else printf '"ToBeDefined"'; fi` \
 	-DMOD_INTEGRATED_AGENT -DMOD_INTEGRATED_KEYGEN
 
 gss.o: ../windows/gss.c ../putty.h ../ssh/pgssapi.h ../ssh/gss.h \
@@ -1894,7 +1894,7 @@ plink.o: ../windows/plink.c ../putty.h ../storage.h ../tree234.h \
 		../misc.h ../marshal.h ../ssh/signal-list.h ../windows/platform.h \
 		../unix/unix.h ../puttymem.h ../windows/help.h \
 		../charset/charset.h
-	$(CC) $(COMPAT) $(CFLAGS) $(XFLAGS) -c ../windows/plink.c -DMASTER_PASSWORD=`cat ../../masterpassword.txt`
+	$(CC) $(COMPAT) $(CFLAGS) $(XFLAGS) -c ../windows/plink.c -DMASTER_PASSWORD=`if [ -f ../../masterpassword.txt ]; then cat ../../masterpassword.txt; else printf '"ToBeDefined"'; fi`
 
 printing.o: ../windows/printing.c ../putty.h ../defs.h ../puttyps.h \
 		../network.h ../misc.h ../marshal.h ../ssh/signal-list.h \
@@ -1938,7 +1938,7 @@ winsftp.o: ../windows/sftp.c ../putty.h ../psftp.h ../ssh.h \
 		../misc.h ../marshal.h ../ssh/signal-list.h ../puttymem.h \
 		../tree234.h ../ssh/ttymode-list.h ../windows/platform.h \
 		../unix/unix.h ../windows/help.h ../charset/charset.h
-	$(CC) $(COMPAT) $(CFLAGS) $(XFLAGS) -c ../windows/sftp.c -o winsftp.o -DMASTER_PASSWORD=`cat ../../masterpassword.txt`
+	$(CC) $(COMPAT) $(CFLAGS) $(XFLAGS) -c ../windows/sftp.c -o winsftp.o -DMASTER_PASSWORD=`if [ -f ../../masterpassword.txt ]; then cat ../../masterpassword.txt; else printf '"ToBeDefined"'; fi`
 
 winshare.o: ../windows/sharing.c ../tree234.h ../putty.h ../network.h \
 		../proxy/proxy.h ../ssh.h ../windows/cryptoapi.h \
@@ -2061,7 +2061,7 @@ settings_nohyperlink.o: ../settings.c ../putty.h ../storage.h ../puttyps.h ../ne
 		../unix/unix.h ../puttymem.h ../tree234.h \
 		../windows/help.h ../charset/charset.h
 	$(CC) $(COMPAT) $(CFLAGS) $(XFLAGS) -o settings_nohyperlink.o -c ../settings.c -DMOD_NOHYPERLINK \
-	-DMASTER_PASSWORD=`cat ../../masterpassword.txt`
+	-DMASTER_PASSWORD=`if [ -f ../../masterpassword.txt ]; then cat ../../masterpassword.txt; else printf '"ToBeDefined"'; fi`
 
 winputtygen_integrated.o: ../windows/puttygen.c ../putty.h ../ssh.h ../licence.h \
 		../windows/security-api.h ../defs.h ../puttyps.h ../network.h \
@@ -2075,7 +2075,7 @@ winpageant_integrated.o: ../windows/pageant.c ../putty.h ../ssh.h ../misc.h ../t
 		../puttyps.h ../network.h ../marshal.h ../ssh/signal-list.h \
 		../puttymem.h ../ssh/ttymode-list.h ../windows/platform.h \
 		../unix/unix.h ../windows/help.h ../charset/charset.h
-	$(CC) $(COMPAT) $(CFLAGS) $(XFLAGS) -o winpageant_integrated.o -c ../windows/pageant.c -DMASTER_PASSWORD=`cat ../../masterpassword.txt` -DMOD_INTEGRATED_AGENT
+	$(CC) $(COMPAT) $(CFLAGS) $(XFLAGS) -o winpageant_integrated.o -c ../windows/pageant.c -DMASTER_PASSWORD=`if [ -f ../../masterpassword.txt ]; then cat ../../masterpassword.txt; else printf '"ToBeDefined"'; fi` -DMOD_INTEGRATED_AGENT
 
 adb.o: ../putty.h ../../adb/adb.c
 	$(CC) $(COMPAT) $(CFLAGS) $(XFLAGS) -c ../../adb/adb.c -I../../adb -I../../
@@ -2091,7 +2091,7 @@ kitty.o: ../../kitty.c ../../kitty.h ../../kitty_savedump.c ../../kitty_launcher
 	-DBUILD_TIME=`date +'"%d/%m/%Y-%H:%M:%S(%Z)"'` \
 	-DBUILD_VERSION=`cat version_major.txt` \
 	-DBUILD_SUBVERSION=`cat version_minor.txt` \
-	-DMASTER_PASSWORD=`cat ../../masterpassword.txt`
+	-DMASTER_PASSWORD=`if [ -f ../../masterpassword.txt ]; then cat ../../masterpassword.txt; else printf '"ToBeDefined"'; fi`
 
 kitty_portable.o: ../../kitty.c ../../kitty.h ../../kitty_savedump.c ../../kitty_launcher.c ../../kitty_launcher.h
 	$(CC) $(COMPAT) $(XFLAGS) $(CFLAGS) -o kitty_portable.o -c ../../kitty.c \
@@ -2099,7 +2099,7 @@ kitty_portable.o: ../../kitty.c ../../kitty.h ../../kitty_savedump.c ../../kitty
 	-DBUILD_TIME=`date +'"%d/%m/%Y-%H:%M:%S(%Z)"'` \
 	-DBUILD_VERSION=`cat version_major.txt` \
 	-DBUILD_SUBVERSION=`cat version_minor.txt` \
-	-DMASTER_PASSWORD=`cat ../../masterpassword.txt`
+	-DMASTER_PASSWORD=`if [ -f ../../masterpassword.txt ]; then cat ../../masterpassword.txt; else printf '"ToBeDefined"'; fi`
 
 kitty_nohyperlink.o: ../../kitty.c ../../kitty.h ../../kitty_savedump.c ../../kitty_launcher.c ../../kitty_launcher.h
 	$(CC) $(COMPAT) $(XFLAGS) $(CFLAGS) -o kitty_nohyperlink.o -c ../../kitty.c \
@@ -2107,7 +2107,7 @@ kitty_nohyperlink.o: ../../kitty.c ../../kitty.h ../../kitty_savedump.c ../../ki
 	-DBUILD_TIME=`date +'"%d/%m/%Y-%H:%M:%S(%Z)"'` \
 	-DBUILD_VERSION=`cat version_major.txt` \
 	-DBUILD_SUBVERSION=`cat version_minor.txt` \
-	-DMASTER_PASSWORD=`cat ../../masterpassword.txt`
+	-DMASTER_PASSWORD=`if [ -f ../../masterpassword.txt ]; then cat ../../masterpassword.txt; else printf '"ToBeDefined"'; fi`
 
 kitty_commun.o: ../../kitty_commun.c ../../kitty_commun.h
 	$(CC) $(COMPAT) $(XFLAGS) $(CFLAGS) -c ../../kitty_commun.c
@@ -2116,7 +2116,7 @@ kitty_commun_portable.o: ../../kitty_commun.c ../../kitty_commun.h
 	$(CC) $(COMPAT) $(XFLAGS) $(CFLAGS) -DMOD_PORTABLE -o kitty_commun_portable.o -c ../../kitty_commun.c
 
 kitty_crypt.o: ../../kitty_crypt.c ../../kitty_crypt.h
-	$(CC) $(COMPAT) $(XFLAGS) $(CFLAGS) -DMASTER_PASSWORD=`cat ../../masterpassword.txt` -c ../../kitty_crypt.c
+	$(CC) $(COMPAT) $(XFLAGS) $(CFLAGS) -DMASTER_PASSWORD=`if [ -f ../../masterpassword.txt ]; then cat ../../masterpassword.txt; else printf '"ToBeDefined"'; fi` -c ../../kitty_crypt.c
 
 kitty_image.o: ../../kitty_image.c
 	$(CC) $(COMPAT) $(XFLAGS) $(CFLAGS) -c ../../kitty_image.c 
@@ -2173,7 +2173,7 @@ window_notrans.o: ../windows/window.c ../putty.h ../terminal/terminal.h ../stora
 	-DBUILD_TIME=`date +'"%d/%m/%Y-%H:%M:%S(%Z)"'` \
 	-DBUILD_VERSION=`cat version_major.txt` \
 	-DBUILD_SUBVERSION=`cat version_minor.txt` \
-	-DMASTER_PASSWORD=`cat ../../masterpassword.txt` \
+	-DMASTER_PASSWORD=`if [ -f ../../masterpassword.txt ]; then cat ../../masterpassword.txt; else printf '"ToBeDefined"'; fi` \
 	-DMOD_INTEGRATED_AGENT -DMOD_INTEGRATED_KEYGEN
 
 window_nohyperlink.o: ../windows/window.c ../putty.h ../terminal/terminal.h ../storage.h \
@@ -2187,7 +2187,7 @@ window_nohyperlink.o: ../windows/window.c ../putty.h ../terminal/terminal.h ../s
 	-DBUILD_TIME=`date +'"%d/%m/%Y-%H:%M:%S(%Z)"'` \
 	-DBUILD_VERSION=`cat version_major.txt` \
 	-DBUILD_SUBVERSION=`cat version_minor.txt` \
-	-DMASTER_PASSWORD=`cat ../../masterpassword.txt`
+	-DMASTER_PASSWORD=`if [ -f ../../masterpassword.txt ]; then cat ../../masterpassword.txt; else printf '"ToBeDefined"'; fi`
 
 window_portable.o: ../windows/window.c ../putty.h ../terminal/terminal.h ../storage.h \
 		../windows/putty-rc.h ../windows/security-api.h ../tree234.h \
@@ -2199,7 +2199,7 @@ window_portable.o: ../windows/window.c ../putty.h ../terminal/terminal.h ../stor
 	-DMOD_PORTABLE \
 	-DBUILD_VERSION=`cat version_major.txt` \
 	-DBUILD_SUBVERSION=`cat version_minor.txt` \
-	-DMASTER_PASSWORD=`cat ../../masterpassword.txt` \
+	-DMASTER_PASSWORD=`if [ -f ../../masterpassword.txt ]; then cat ../../masterpassword.txt; else printf '"ToBeDefined"'; fi` \
 	-DMOD_INTEGRATED_AGENT -DMOD_INTEGRATED_KEYGEN
 
 winpzmodem.o: ../../zmodem/winpzmodem.c
@@ -2440,14 +2440,14 @@ cross64:
 9bis: putty.exe putty_portable.exe plink.exe pscp.exe psftp.exe pageant.exe puttygen.exe
 
 # AJOUTER
-# -DMASTER_PASSWORD=`cat ../../masterpassword.txt` 			à la compilation de cmdline.o
-# -DMASTER_PASSWORD=`cat ../../masterpassword.txt` 			à la compilation de settings.o
-# -DMASTER_PASSWORD=`cat ../../masterpassword.txt` 			à la compilation de plink.o
-# -DMASTER_PASSWORD=`cat ../../masterpassword.txt` 			à la compilation de winsftp.o
+# -DMASTER_PASSWORD=`if [ -f ../../masterpassword.txt ]; then cat ../../masterpassword.txt; else printf '"ToBeDefined"'; fi` 			à la compilation de cmdline.o
+# -DMASTER_PASSWORD=`if [ -f ../../masterpassword.txt ]; then cat ../../masterpassword.txt; else printf '"ToBeDefined"'; fi` 			à la compilation de settings.o
+# -DMASTER_PASSWORD=`if [ -f ../../masterpassword.txt ]; then cat ../../masterpassword.txt; else printf '"ToBeDefined"'; fi` 			à la compilation de plink.o
+# -DMASTER_PASSWORD=`if [ -f ../../masterpassword.txt ]; then cat ../../masterpassword.txt; else printf '"ToBeDefined"'; fi` 			à la compilation de winsftp.o
 # 	-DBUILD_TIME=`date +'"%d/%m/%Y-%H:%M:%S(%Z)"'` \ 		à la compilation de window.o
 #	-DBUILD_VERSION=`cat version_major.txt` \
 #	-DBUILD_SUBVERSION=`cat version_minor.txt` \
-#	-DMASTER_PASSWORD=`cat ../../masterpassword.txt` \
+#	-DMASTER_PASSWORD=`if [ -f ../../masterpassword.txt ]; then cat ../../masterpassword.txt; else printf '"ToBeDefined"'; fi` \
 # -DMOD_INTEGRATED_AGENT 						à la compilation de putty.res.o
 # -DMOD_INTEGRATED_AGENT 						à la compilation de window.o
 # Ajouter winpageant_integrated.o						à la compilation de putty.exe

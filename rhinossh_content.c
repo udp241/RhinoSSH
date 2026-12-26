@@ -128,10 +128,15 @@ static void connect_saved_session(void)
         return;
 
     settings_r *sesskey = open_settings_r(name);
-    if (sesskey) {
-        load_open_settings(sesskey, g_conf);
-        close_settings_r(sesskey);
+    if (!sesskey) {
+        extern int rhinossh_msgbox(HWND, LPCSTR, LPCSTR, UINT);
+        char msg[512];
+        snprintf(msg, sizeof(msg), "Could not open session \"%s\".", name);
+        rhinossh_msgbox(g_dialog, msg, "RhinoSSH", MB_OK | MB_ICONWARNING);
+        return;
     }
+    load_open_settings(sesskey, g_conf);
+    close_settings_r(sesskey);
 
     PostMessage(g_dialog, WM_COMMAND,
                 MAKEWPARAM(IDC_RHINO_SESSCONNECT, BN_CLICKED), 0);
@@ -230,10 +235,19 @@ static void save_current_session(void)
 
     char *errmsg = NULL;
     settings_w *sesskey = open_settings_w(name, &errmsg);
-    if (sesskey) {
-        save_open_settings(sesskey, g_conf);
-        close_settings_w(sesskey);
+    extern int rhinossh_msgbox(HWND, LPCSTR, LPCSTR, UINT);
+    if (!sesskey) {
+        char msg[512];
+        if (errmsg)
+            snprintf(msg, sizeof(msg), "Could not save session \"%s\".\n%s", name, errmsg);
+        else
+            snprintf(msg, sizeof(msg), "Could not save session \"%s\".", name);
+        if (errmsg) sfree(errmsg);
+        rhinossh_msgbox(g_dialog, msg, "RhinoSSH", MB_OK | MB_ICONWARNING);
+        return;
     }
+    save_open_settings(sesskey, g_conf);
+    close_settings_w(sesskey);
     if (errmsg) sfree(errmsg);
 
     populate_session_list();
@@ -241,7 +255,6 @@ static void save_current_session(void)
     g_loaded_sessname[0] = '\0';
     if (g_content_hwnd) InvalidateRect(g_content_hwnd, NULL, FALSE);
 
-    extern int rhinossh_msgbox(HWND, LPCSTR, LPCSTR, UINT);
     rhinossh_msgbox(g_dialog, "Session saved.", "RhinoSSH",
                     MB_OK | MB_ICONINFORMATION);
 }
