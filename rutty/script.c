@@ -594,7 +594,7 @@ BOOL script_record(ScriptData * scriptdata, Filename * script_filename)
     }
 
     scriptdata->cond_charR = scriptdata->cond_char;  /* copy of current cond_char for record */
-    scriptdata->scriptrecord = f_open(script_filename, "wb", FALSE);
+    scriptdata->scriptrecord = f_open(script_filename, "wb", TRUE);
     if(scriptdata->scriptrecord==NULL)
     {
       logevent(NULL, "unable to open file for script recording");

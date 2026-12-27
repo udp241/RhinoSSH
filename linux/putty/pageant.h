@@ -105,6 +105,13 @@ void pageant_passphrase_request_success(PageantClientDialogId *dlgid,
 void pageant_passphrase_request_refused(PageantClientDialogId *dlgid);
 
 /*
+ * RhinoSSH asks before it uses some keys, and the answer goes to
+ * pageant_confirmed().
+ */
+void rhino_confirm_key(const char *question);
+void pageant_confirmed(bool allowed);
+
+/*
  * Construct a list of public keys, just as the two LIST_IDENTITIES
  * requests would have returned them.
  */

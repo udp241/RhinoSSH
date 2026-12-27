@@ -34,3 +34,5 @@ add_library(sshclient STATIC
   $<TARGET_OBJECTS:sshcommon>
   $<TARGET_OBJECTS:all-backends>
   $<TARGET_OBJECTS:logging>)
+
+add_sources_from_current_dir(sftpclient sftp.c sftpcommon.c)

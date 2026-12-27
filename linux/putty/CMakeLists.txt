@@ -18,6 +18,9 @@ add_subdirectory(stubs)
 add_library(logging OBJECT
   logging.c utils/logeventf.c)
 
+add_library(console STATIC
+  clicons.c console.c)
+
 add_library(eventloop STATIC
   callback.c timing.c)
 
@@ -47,6 +50,9 @@ add_library(guiterminal STATIC
 
 add_library(all-backends OBJECT
   pinger.c)
+
+add_library(sftpclient STATIC
+  psftpcommon.c)
 add_subdirectory(ssh)
 
 add_library(otherbackends STATIC

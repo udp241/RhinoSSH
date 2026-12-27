@@ -753,7 +753,7 @@ static void proxy_http_process_queue(ProxyNegotiator *pn)
              * the Conf.
              */
             s->prompts = proxy_new_prompts(pn->ps);
-            s->prompts->to_server = true;
+            s->prompts->to_server = false;
             s->prompts->from_server = false;
             s->prompts->name = dupstr("HTTP proxy authentication");
             if (!s->username->len) {

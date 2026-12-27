@@ -50,6 +50,7 @@ typedef struct RhinoTerm {
     bool running;
     bool connected;
     bool answered, password_sent, use_alias, protect, black_on_white;
+    bool was_maximized;
     GQueue typing;
     char **script;
     int script_pos;
@@ -61,12 +62,20 @@ typedef struct RhinoTerm {
     GdkPixbuf *picture;
     char *picture_file, *raw_title, *server_clip, *run_file;
     int run_fd, x, y, press_x, press_y, old_colours[12];
+    int rolled;
+    GPtrArray *commands;
+    char *login_name;
+    GPtrArray *pscp_args;
+    struct RhinoBrowse *browse;
+    GSList *dropped;
+    guint drop_source;
+    bool want_dir;
     gint64 last_key, woke;
     double suspended;
     guint typing_timer, reconnect_timer, idle_timer, wake_timer, tray_timer,
-        slide_timer, close_timer, raise_source, clip_source;
-    GtkWidget *ontop_item, *protect_item, *log_item, *zreceive_item,
-        *zsend_item, *zabort_item;
+        slide_timer, close_timer, raise_source, clip_source, roll_timer;
+    GtkWidget *rutty_item, *ontop_item, *protect_item, *rollup_item, *log_item,
+        *pscp_item, *zreceive_item, *zsend_item, *zabort_item;
 } RhinoTerm;
 
 void rhino_theme_init(void);
@@ -78,6 +87,9 @@ GtkWidget *rhino_button(const char *text, const char *style);
 
 GtkWidget *rhino_msg_icon(GtkMessageType type);
 int rhino_run_dialog(GtkWidget *dialog);
+GtkWidget *rhino_msgbox_new(GtkWidget *parent, const char *text,
+                            GtkMessageType type, GtkButtonsType buttons);
+void rhino_msgbox_start_on_no(GtkWidget *dialog);
 int rhino_msgbox(GtkWidget *parent, const char *text, GtkMessageType type,
                  GtkButtonsType buttons);
 
@@ -94,6 +106,7 @@ const char *rhino_settings_title(int view);
 GtkWidget *rhino_settings_new(RhinoConfig *rc, int view);
 
 void rhino_import_logins(const char *path);
+void rhino_recent(const char *opened);
 
 int rhino_running_sessions(void);
 const char *rhino_host(GtkFrontend *inst);
@@ -119,6 +132,7 @@ void rhino_background(GtkFrontend *inst);
 char *rhino_title(GtkFrontend *inst, const char *title);
 int rhino_scroll_lines(GtkFrontend *inst);
 void rhino_bell(GtkFrontend *inst);
+bool rhino_has_tray(void);
 void rhino_from_tray(GtkFrontend *inst);
 bool rhino_protected(GtkFrontend *inst);
 bool rhino_closing(GtkFrontend *inst);
@@ -129,6 +143,25 @@ const char *rhino_clip_pick(GtkWidget *parent);
 const char *rhino_url_at(Terminal *term, int x, int y);
 bool rhino_url_hover(Terminal *term, int x, int y);
 void rhino_open_url(GtkWidget *window, Conf *conf, const char *url);
+
+int rhino_agent_main(int argc, char **argv);
+bool rhino_agent_add(GtkWidget *parent, Filename *file, bool encrypted);
+
+bool rhino_have_pscp(void);
+void rhino_send_files(GtkFrontend *inst);
+void rhino_get_file(GtkFrontend *inst);
+void rhino_browse_files(GtkFrontend *inst);
+void rhino_type(GtkFrontend *inst, const char *text);
+void rhino_transfer_start(GtkFrontend *inst);
+void rhino_transfer_end(GtkFrontend *inst);
+bool rhino_transfer_busy(void);
+
+void rhino_rutty_start(GtkFrontend *inst);
+void rhino_rutty_send(GtkFrontend *inst, const char *path);
+void rhino_rutty_stop(void);
+bool rhino_rutty_running(void);
+void rhino_rutty_output(const void *data, size_t len);
+void rhino_rutty_end(void);
 
 void rhino_zmodem_receive(GtkFrontend *inst);
 void rhino_zmodem_send(GtkFrontend *inst);

@@ -3201,6 +3201,9 @@ static void do_osc(Terminal *term)
         term->osc_string[term->osc_strlen] = '\0';
         switch (term->esc_args[0]) {
           case 0:
+            if (rhino_remote_dir(term->win, term->osc_string))
+                break;
+            /* fall through */
           case 1:
             if (!term->no_remote_wintitle) {
                 sfree(term->icon_title);

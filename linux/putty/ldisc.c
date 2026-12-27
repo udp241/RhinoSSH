@@ -277,6 +277,8 @@ void ldisc_send(Ldisc *ldisc, const void *vbuf, int len, bool interactive)
     } else {
         return; /* nothing to do anyway */
     }
+    if (!ldisc->userpass_le)
+        rhino_rutty_typed(vbuf, len);
 
     /*
      * Append our data to input_queue, and ensure it's marked with the

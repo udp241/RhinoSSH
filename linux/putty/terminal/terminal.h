@@ -627,5 +627,6 @@ void term_release_line(termline *line);
 void rhino_find_urls(Terminal *term);
 bool rhino_url_underlined(Terminal *term, int x, int y);
 void rhino_osc52(TermWin *win, const char *arg);
+bool rhino_remote_dir(TermWin *win, const char *title);
 
 #endif

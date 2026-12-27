@@ -654,6 +654,10 @@ static int try_connect(NetSocket *sock)
                 break;                 /* done */
             } else {
                 err = errno;
+                if (err == EACCES && localport) {
+                    localport = 0;     /* only root can have a low port */
+                    continue;
+                }
                 if (err != EADDRINUSE) /* failed, for a bad reason */
                     break;
             }

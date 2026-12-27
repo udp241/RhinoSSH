@@ -224,6 +224,10 @@ static SeatPromptResult gtk_seat_get_userpass_input(Seat *seat, prompts_t *p)
     spr = cmdline_get_passwd_input(p, &inst->cmdline_get_passwd_state, true);
     if (spr.kind == SPRK_INCOMPLETE)
         spr = term_get_userpass_input(inst->term, p);
+    if (spr.kind == SPRK_OK && p->name && !strcmp(p->name, "SSH login name")) {
+        sfree(inst->rhino.login_name);
+        inst->rhino.login_name = prompt_get_result(p->prompts[0]);
+    }
     return spr;
 }
 
@@ -515,7 +519,8 @@ gint delete_window(GtkWidget *widget, GdkEvent *event, GtkFrontend *inst)
 {
     if (rhino_protected(inst))
         return true;
-    if (!inst->exited && conf_get_bool(inst->conf, CONF_warn_on_close)) {
+    if (!inst->exited && (conf_get_bool(inst->conf, CONF_warn_on_close) ||
+                          rhino_rutty_running())) {
         /*
          * We're not going to exit right now. We must put up a
          * warn-on-close dialog, unless one already exists, in which
@@ -527,7 +532,9 @@ gint delete_window(GtkWidget *widget, GdkEvent *event, GtkFrontend *inst)
             if (inst->backend && inst->backend->vt->close_warn_text) {
                 additional = inst->backend->vt->close_warn_text(inst->backend);
             }
-            msg = dupprintf("Are you sure you want to close this session?%s%s",
+            msg = dupprintf("%sAre you sure you want to close this session?"
+                            "%s%s", rhino_rutty_running() ?
+                            "Session scripting is running!\n" : "",
                             additional ? "\n" : "",
                             additional ? additional : "");
             GtkWidget *dialog = create_message_box(
@@ -5089,6 +5096,7 @@ static void connect_backend(GtkFrontend *inst)
 
     inst->ldisc = ldisc_create(inst->conf, inst->term, inst->backend,
                                &inst->seat);
+    rhino_rutty_start(inst);
 }
 
 static void start_backend(GtkFrontend *inst)

@@ -277,6 +277,7 @@ static void help(FILE *fp) {
 "  -xrm RESOURCE-STRING      Set an X resource\n"
 "  -e COMMAND [ARGS...]      Execute command (consumes all remaining args)\n"
 "  --import-logins FILE      Add the logins from rhinossh.exe -export-logins\n"
+"  -runagent [KEYS...]       Start the key agent, and load these keys into it\n"
          ) < 0 || fflush(fp) < 0) {
         perror("output error");
         exit(1);
@@ -595,7 +596,8 @@ static void post_initial_config_box(void *vctx, int result)
 
 void session_window_closed(void)
 {
-    gtk_main_quit();
+    if (!rhino_transfer_busy())
+        gtk_main_quit();
 }
 
 int main(int argc, char **argv)
@@ -640,6 +642,10 @@ int main(int argc, char **argv)
      * unblock it again when pterm forks.
      */
     block_signal(SIGPIPE, true);
+
+    if (argc > 1 && (!strcmp(argv[1], "-runagent") ||
+                     !strcmp(argv[1], "--runagent")))
+        return rhino_agent_main(argc - 2, argv + 2);
 
     if (argc > 1 && !strncmp(argv[1], "---", 3)) {
         read_dupsession_data(conf, argv[1]);

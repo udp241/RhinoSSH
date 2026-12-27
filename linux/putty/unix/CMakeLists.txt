@@ -35,6 +35,8 @@ add_sources_from_current_dir(utils
   columns.c)
 add_sources_from_current_dir(eventloop
   cliloop.c uxsel.c)
+add_sources_from_current_dir(console
+  console.c)
 add_sources_from_current_dir(settings
   storage.c)
 add_sources_from_current_dir(network
@@ -43,6 +45,8 @@ add_sources_from_current_dir(sshcommon
   noise.c)
 add_sources_from_current_dir(sshclient
   gss.c agent-client.c sharing.c)
+add_sources_from_current_dir(sftpclient
+  sftp.c)
 add_sources_from_current_dir(otherbackends
   serial.c)
 add_sources_from_current_dir(guiterminal
@@ -60,16 +64,22 @@ add_custom_command(OUTPUT ${GENERATED_SOURCES_DIR}/rhinossh_res.c
 add_executable(rhinossh
   putty.c
   main-gtk-simple.c
+  ${CMAKE_SOURCE_DIR}/pageant.c
+  ${CMAKE_SOURCE_DIR}/aqsync.c
   ${RHINO}/rhinossh_adb.c
+  ${RHINO}/rhinossh_agent.c
   ${RHINO}/rhinossh_clipring.c
   ${RHINO}/rhinossh_content.c
   ${RHINO}/rhinossh_crypt.c
   ${RHINO}/rhinossh_import.c
   ${RHINO}/rhinossh_msgbox.c
+  ${RHINO}/rhinossh_recent.c
+  ${RHINO}/rhinossh_rutty.c
   ${RHINO}/rhinossh_settings.c
   ${RHINO}/rhinossh_sidebar.c
   ${RHINO}/rhinossh_term.c
   ${RHINO}/rhinossh_theme.c
+  ${RHINO}/rhinossh_transfer.c
   ${RHINO}/rhinossh_urls.c
   ${RHINO}/rhinossh_zmodem.c
   ${RHINO}/../rhinossh_logins.c
@@ -82,4 +92,14 @@ target_link_libraries(rhinossh
   ${GTK_LIBRARIES} ${X11_LIBRARIES} ${X11_Xrender_LIB})
 set_target_properties(rhinossh
   PROPERTIES LINK_INTERFACE_MULTIPLICITY 2)
-install(TARGETS rhinossh DESTINATION bin)
+
+add_executable(rhinossh-pscp
+  ${CMAKE_SOURCE_DIR}/pscp.c
+  unicode.c
+  no-gtk.c
+  ${RHINO}/rhinossh_crypt.c)
+be_list(rhinossh-pscp PSCP SSH)
+target_link_libraries(rhinossh-pscp
+  sftpclient eventloop console sshclient settings network crypto utils
+  ${platform_libraries})
+install(TARGETS rhinossh rhinossh-pscp DESTINATION bin)

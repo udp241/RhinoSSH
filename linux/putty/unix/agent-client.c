@@ -14,10 +14,53 @@
 #include "misc.h"
 #include "tree234.h"
 #include "puttymem.h"
+#include "storage.h"
+
+/* where our own agent listens (rhinossh -runagent) */
+char *agent_ours_path(void)
+{
+    const char *run = getenv("XDG_RUNTIME_DIR");
+    char *dir = run && *run ? dupstr(run) : config_dir();
+    char *path = dupcat(dir, "/rhinossh-agent");
+    sfree(dir);
+    return path;
+}
+
+bool agent_ours_running(void)
+{
+    struct sockaddr_un addr = { AF_UNIX };
+    char *path = agent_ours_path();
+    int fd = socket(PF_UNIX, SOCK_STREAM, 0);
+    bool ret = false;
+
+    if (fd >= 0 && strlen(path) < sizeof(addr.sun_path)) {
+        strcpy(addr.sun_path, path);
+        ret = connect(fd, (struct sockaddr *)&addr, sizeof(addr)) == 0;
+    }
+    if (fd >= 0)
+        close(fd);
+    sfree(path);
+    return ret;
+}
+
+/* ours comes first, unless we need the one the desktop uses */
+bool agent_skip_ours;
+
+static const char *agent_socket_path(void)
+{
+    static char *ours;
+
+    if (!agent_skip_ours && agent_ours_running()) {
+        if (!ours)
+            ours = agent_ours_path();
+        return ours;
+    }
+    return getenv("SSH_AUTH_SOCK");
+}
 
 bool agent_exists(void)
 {
-    const char *p = getenv("SSH_AUTH_SOCK");
+    const char *p = agent_socket_path();
     if (p && *p)
         return true;
     return false;
@@ -123,11 +166,6 @@ static void agent_select_result(int fd, int event)
      * passed to the callback. */
     conn->retbuf = NULL;
     agent_cancel_query(conn);
-}
-
-static const char *agent_socket_path(void)
-{
-    return getenv("SSH_AUTH_SOCK");
 }
 
 Socket *agent_connect(Plug *plug)

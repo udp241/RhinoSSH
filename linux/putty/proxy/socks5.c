@@ -174,7 +174,7 @@ static void proxy_socks5_process_queue(ProxyNegotiator *pn)
      */
     if (pn->itr && (!s->username->len || !s->password->len)) {
         s->prompts = proxy_new_prompts(pn->ps);
-        s->prompts->to_server = true;
+        s->prompts->to_server = false;
         s->prompts->from_server = false;
         s->prompts->name = dupstr("SOCKS proxy authentication");
         if (!s->username->len) {

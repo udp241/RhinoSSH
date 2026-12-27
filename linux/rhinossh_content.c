@@ -22,7 +22,7 @@ static struct {
     GtkWidget *host, *port, *name, *search, *list;
     GtkWidget *host_label, *port_label, *subtitle, *status, *ready;
     GtkWidget *pill[N_PROTOS];
-    int proto;
+    int proto;                         /* index into protos[] */
     int active;
 } g;
 
@@ -269,6 +269,7 @@ static void delete_saved(GtkWidget *w, gpointer data)
     if (rhino_msgbox(rc->window, msg, GTK_MESSAGE_QUESTION,
                      GTK_BUTTONS_YES_NO) == GTK_RESPONSE_YES) {
         del_settings(name);
+        rhino_recent(NULL);
         if (!g_strcmp0(rc->loaded, name))
             set_loaded(rc, NULL);
         populate_list();

@@ -6,6 +6,7 @@
 #include <stdio.h>
 #include <assert.h>
 #include <stdlib.h>
+#include <unistd.h>
 #include "putty.h"
 
 /*
@@ -430,6 +431,28 @@ int cmdline_process_param(CmdlineArg *arg, CmdlineArg *nextarg,
         /* This parameter must be processed immediately rather than being
          * saved. */
         do_defaults(value, conf);
+        loaded_session = true;
+        return 2;
+    }
+    if (!strcmp(p, "-conf-fd")) {
+        RETURN(2);
+        /* RhinoSSH gives its session to pscp through this pipe */
+        strbuf *data = strbuf_new_nm();
+        BinarySource src[1];
+        char buf[4096];
+        ssize_t n;
+        int fd = atoi(value);
+
+        while ((n = read(fd, buf, sizeof(buf))) > 0)
+            put_data(data, buf, n);
+        close(fd);
+        smemclr(buf, sizeof(buf));
+        BinarySource_BARE_INIT(src, data->s, data->len);
+        if (!conf_deserialise(conf, src))
+            cmdline_error("unable to read the session");
+        strbuf_free(data);
+        if (*conf_get_str(conf, CONF_password))
+            cmdline_password = dupstr(conf_get_str(conf, CONF_password));
         loaded_session = true;
         return 2;
     }

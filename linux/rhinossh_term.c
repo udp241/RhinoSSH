@@ -1,4 +1,5 @@
 #define _GNU_SOURCE
+#include <dirent.h>
 #include <errno.h>
 #include <fcntl.h>
 #include <netdb.h>
@@ -21,7 +22,7 @@
 #define ANTIIDLE_SECS 60
 
 typedef struct {
-    int delay;
+    int delay;                         /* ms to wait first */
     bool enter;
     GString *text;
 } Keys;
@@ -77,7 +78,7 @@ static void queue_keys(GtkFrontend *inst, int delay, GString *text, bool enter)
     }
 }
 
-
+/* \n Enter, \t Tab, \h Backspace, \p wait a second, \s05 wait five */
 static void type_text(GtkFrontend *inst, const char *s, int delay)
 {
     GString *out = g_string_new(NULL);
@@ -113,12 +114,12 @@ static void type_text(GtkFrontend *inst, const char *s, int delay)
           case 's':
             if (sscanf(s + 1, "%2d%n", &secs, &n) == 1)
                 s += n;
-
+            /* fall through */
           case 'p':
             queue_keys(inst, delay, out, false);
             delay = secs * 1000;
             break;
-          case '\0':
+          case '\0':                   /* ends in \, so don't press Enter */
             enter = false;
             s--;
             break;
@@ -131,6 +132,11 @@ static void type_text(GtkFrontend *inst, const char *s, int delay)
     if (out->len || enter)
         queue_keys(inst, delay, out, enter);
     g_string_free(out, TRUE);
+}
+
+void rhino_type(GtkFrontend *inst, const char *text)
+{
+    type_text(inst, text, 0);
 }
 
 static void send_file(GtkFrontend *inst, const char *file)
@@ -224,7 +230,7 @@ void rhino_session_started(GtkFrontend *inst)
         type_text(inst, conf_get_str(conf, CONF_autocommand), delay);
 }
 
-
+/* returns true if the data was for a file transfer, not the screen */
 bool rhino_output(GtkFrontend *inst, const void *data, size_t len,
                   size_t *backlog)
 {
@@ -235,6 +241,7 @@ bool rhino_output(GtkFrontend *inst, const void *data, size_t len,
     }
     if (conf_get_int(inst->conf, CONF_protocol) != PROT_SSH)
         rhino_session_started(inst);
+    rhino_rutty_output(data, len);
     run_script(inst, data, len);
     return false;
 }
@@ -278,7 +285,7 @@ const char *rhino_host(GtkFrontend *inst)
         conf_get_str(inst->conf, CONF_host);
 }
 
-
+/* returns true if we are going to try again, so no error box is needed */
 bool rhino_lost_connection(GtkFrontend *inst, const char *msg)
 {
     RhinoTerm *rt = &inst->rhino;
@@ -320,7 +327,7 @@ static gboolean check_wakeup(gpointer data)
 
     if (now - rt->suspended > 2 && secs > 0 && rt->connected) {
         logevent(inst->logctx, "Woken up from suspend");
-
+        /* the drop may only show up once we next send something */
         rt->woke = g_get_monotonic_time() + 120 * G_USEC_PER_SEC;
         if (inst->exited)
             reconnect_after(inst, secs);
@@ -330,9 +337,9 @@ static gboolean check_wakeup(gpointer data)
 }
 
 struct RhinoKnock {
-    GtkFrontend *inst;
+    GtkFrontend *inst;                 /* NULL if the window has gone */
     char *host, *sequence;
-    void (*then)(GtkFrontend *);
+    void (*then[3])(GtkFrontend *);
 };
 
 static void knock(const char *host, const char *port, bool udp)
@@ -357,10 +364,11 @@ static gboolean knock_done(gpointer data)
 {
     struct RhinoKnock *k = data;
 
-    if (k->inst) {
+    for (int i = 0; i < G_N_ELEMENTS(k->then); i++)
+        if (k->inst && k->then[i])
+            k->then[i](k->inst);
+    if (k->inst)
         k->inst->rhino.knock = NULL;
-        k->then(k->inst);
-    }
     g_free(k->host);
     g_free(k->sequence);
     g_free(k);
@@ -388,29 +396,32 @@ static gpointer knock_thread(gpointer data)
     return NULL;
 }
 
-
+/* returns true if "then" will be called later on */
 bool rhino_knock(GtkFrontend *inst, void (*then)(GtkFrontend *))
 {
     const char *seq = conf_get_str(inst->conf, CONF_portknockingoptions);
-    struct RhinoKnock *k;
+    struct RhinoKnock *k = inst->rhino.knock;
+    int i = 0;
 
     if (!seq[strspn(seq, " ,;")] ||
         conf_get_int(inst->conf, CONF_protocol) == PROT_SERIAL)
         return false;
-    if (!inst->rhino.knock) {
+    if (!k) {
         k = g_new0(struct RhinoKnock, 1);
         k->inst = inst;
         k->host = g_strdup(rhino_host(inst));
         k->sequence = g_strdup(seq);
-        k->then = then;
         inst->rhino.knock = k;
         logevent(inst->logctx, "Knocking on the host's ports");
         g_thread_unref(g_thread_new("knock", knock_thread, k));
     }
+    while (i < G_N_ELEMENTS(k->then) - 1 && k->then[i] && k->then[i] != then)
+        i++;
+    k->then[i] = then;
     return true;
 }
 
-
+/* each terminal window keeps a locked file in here, named after its pid */
 static char *run_dir(void)
 {
     return g_build_filename(g_get_user_runtime_dir(), "rhinossh", NULL);
@@ -430,7 +441,7 @@ static GArray *running(void)
             if (pid == getpid() || flock(fd, LOCK_EX | LOCK_NB) < 0)
                 g_array_append_val(pids, pid);
             else
-                unlink(path);
+                unlink(path);          /* it crashed */
             close(fd);
         }
         g_free(path);
@@ -516,6 +527,16 @@ static void tray_activate(GtkStatusIcon *icon, gpointer inst)
     raise_window(inst);
 }
 
+/* GTK can't make tray icons on wayland */
+bool rhino_has_tray(void)
+{
+#ifndef NOT_X_WINDOWS
+    return GDK_IS_X11_DISPLAY(gdk_display_get_default());
+#else
+    return false;
+#endif
+}
+
 static gboolean check_tray(gpointer data)
 {
     GtkFrontend *inst = data;
@@ -527,7 +548,7 @@ static gboolean check_tray(gpointer data)
     if (gtk_status_icon_is_embedded(rt->tray)) {
         gtk_widget_hide(inst->window);
     } else {
-
+        /* no tray on this desktop, so leave the window where it was */
         logevent(inst->logctx, "This desktop has no system tray");
         g_object_unref(rt->tray);
         rt->tray = NULL;
@@ -541,6 +562,10 @@ static void to_tray(GtkFrontend *inst)
 
     if (rt->tray)
         return;
+    if (!rhino_has_tray()) {
+        logevent(inst->logctx, "This desktop has no system tray");
+        return;
+    }
     rt->tray = gtk_status_icon_new_from_pixbuf(
         gtk_window_get_icon(GTK_WINDOW(inst->window)));
     gtk_status_icon_set_tooltip_text(rt->tray, inst->wintitle);
@@ -622,7 +647,7 @@ static void draw_picture(cairo_t *cr, GdkPixbuf *pic, int style, int w, int h)
     cairo_paint(cr);
 }
 
-
+/* Xfce and GNOME have the desktop picture's file name in their settings */
 static GdkPixbuf *load_wallpaper(GdkMonitor *mon, const GdkRectangle *screen)
 {
     const char *desktop = g_getenv("XDG_CURRENT_DESKTOP");
@@ -655,7 +680,7 @@ static GdkPixbuf *load_wallpaper(GdkMonitor *mon, const GdkRectangle *screen)
     return scaled;
 }
 
-
+/* other desktops may put it on the X11 root window */
 static void draw_root_picture(cairo_t *cr, GtkWidget *area, int x, int y)
 {
 #ifndef NOT_X_WINDOWS
@@ -722,7 +747,7 @@ static void draw_wallpaper(GtkFrontend *inst, cairo_t *cr)
     }
 }
 
-
+/* build the picture that goes behind text in the default background */
 void rhino_background(GtkFrontend *inst)
 {
     RhinoTerm *rt = &inst->rhino;
@@ -779,7 +804,7 @@ void rhino_font_rendering(Conf *conf)
     cairo_font_options_destroy(o);
 }
 
-
+/* anything here can also change from "Change Settings" */
 void rhino_apply(GtkFrontend *inst)
 {
     RhinoTerm *rt = &inst->rhino;
@@ -839,7 +864,7 @@ static void append_part(GString *s, char c, Conf *conf)
     }
 }
 
-
+/* fill in %%h %%u %%p %%P %%f %%s, and add the open tunnels */
 char *rhino_title(GtkFrontend *inst, const char *title)
 {
     GString *s = g_string_new(NULL);
@@ -899,10 +924,15 @@ static gboolean set_clipboard(gpointer data)
     GtkFrontend *inst = data;
     int allow = GTK_RESPONSE_YES;
 
-    if (conf_get_bool(inst->conf, CONF_osc52_warn))
-        allow = rhino_msgbox(inst->window, "The server wants to put text in "
-                             "your clipboard. Allow it?",
-                             GTK_MESSAGE_QUESTION, GTK_BUTTONS_YES_NO);
+    if (conf_get_bool(inst->conf, CONF_osc52_warn)) {
+        GtkWidget *d = rhino_msgbox_new(
+            inst->window, "The server wants to put text in your clipboard. "
+            "Allow it?", GTK_MESSAGE_QUESTION, GTK_BUTTONS_YES_NO);
+        rhino_msgbox_start_on_no(d);
+        allow = rhino_run_dialog(d);
+        if (allow != GTK_RESPONSE_NONE)
+            gtk_widget_destroy(d);
+    }
     if (allow == GTK_RESPONSE_NONE)
         return G_SOURCE_REMOVE;
     if (allow == GTK_RESPONSE_YES)
@@ -921,14 +951,14 @@ void rhino_osc52(TermWin *tw, const char *arg)
     gsize len;
     char *raw;
 
-
+    /* "?" asks to read the clipboard, which we never allow */
     if (!b64 || !b64[1] || b64[1] == '?')
         return;
     raw = (char *)g_base64_decode(b64 + 1, &len);
     g_free(rt->server_clip);
     rt->server_clip = g_utf8_make_valid(raw, len);
     g_free(raw);
-
+    /* not from in here, as the terminal is in the middle of its input */
     if (!rt->clip_source)
         rt->clip_source = g_idle_add(set_clipboard, inst);
 }
@@ -944,14 +974,82 @@ static void clip_history(GtkFrontend *inst)
     }
 }
 
+static void roll_up(GtkFrontend *inst);
+
+static gboolean fullscreen_now(gpointer data)
+{
+    ((GtkFrontend *)data)->rhino.roll_timer = 0;
+    gtk_window_fullscreen(GTK_WINDOW(((GtkFrontend *)data)->window));
+    return G_SOURCE_REMOVE;
+}
+
 static void toggle_fullscreen(GtkFrontend *inst)
 {
     GdkWindow *w = gtk_widget_get_window(inst->window);
+    RhinoTerm *rt = &inst->rhino;
 
-    if (gdk_window_get_state(w) & GDK_WINDOW_STATE_FULLSCREEN)
+    if (gdk_window_get_state(w) & GDK_WINDOW_STATE_FULLSCREEN) {
         gtk_window_unfullscreen(GTK_WINDOW(inst->window));
-    else
+    } else if (rt->rolled) {
+        roll_up(inst);
+        if (!rt->roll_timer)
+            rt->roll_timer = g_timeout_add(200, fullscreen_now, inst);
+    } else {
         gtk_window_fullscreen(GTK_WINDOW(inst->window));
+    }
+}
+
+static gboolean roll_now(gpointer data)
+{
+    ((GtkFrontend *)data)->rhino.roll_timer = 0;
+    roll_up(data);
+    return G_SOURCE_REMOVE;
+}
+
+static gboolean maximize_now(gpointer data)
+{
+    ((GtkFrontend *)data)->rhino.roll_timer = 0;
+    gtk_window_maximize(GTK_WINDOW(((GtkFrontend *)data)->window));
+    return G_SOURCE_REMOVE;
+}
+
+/* roll the window up into its title bar, or back down */
+static void roll_up(GtkFrontend *inst)
+{
+    RhinoTerm *rt = &inst->rhino;
+    GtkWindow *w = GTK_WINDOW(inst->window);
+    int width, height;
+
+    if (rt->roll_timer || (gdk_window_get_state(
+                               gtk_widget_get_window(inst->window)) &
+                           GDK_WINDOW_STATE_FULLSCREEN))
+        return;
+    if (gtk_window_is_maximized(w) && !rt->was_maximized) {
+        rt->was_maximized = true;
+        gtk_window_unmaximize(w);
+        rt->roll_timer = g_timeout_add(200, roll_now, inst);
+        return;
+    }
+
+    gtk_window_get_size(w, &width, &height);
+    if (!rt->rolled) {
+        GdkGeometry flat = { .max_width = G_MAXSHORT, .max_height = 1 };
+        rt->rolled = height;
+        gtk_widget_hide(GTK_WIDGET(inst->hbox));
+        gtk_window_set_resizable(w, TRUE);
+        gtk_window_set_geometry_hints(w, NULL, &flat, GDK_HINT_MAX_SIZE);
+        gtk_window_resize(w, width, 1);
+        return;
+    }
+    gtk_widget_show(GTK_WIDGET(inst->hbox));
+    gtk_window_set_geometry_hints(w, NULL, NULL, 0);
+    gtk_window_resize(w, width, rt->rolled);
+    gtk_window_set_resizable(w, conf_get_int(inst->conf, CONF_resize_action) !=
+                             RESIZE_DISABLED);
+    if (rt->was_maximized)
+        rt->roll_timer = g_timeout_add(200, maximize_now, inst);
+    rt->rolled = 0;
+    rt->was_maximized = false;
 }
 
 static void change_colours(GtkFrontend *inst, bool negative)
@@ -1016,10 +1114,11 @@ static void print_clipboard(GtkFrontend *inst)
     g_free(text);
 }
 
-static void send_script(GtkFrontend *inst)
+static void send_script(GtkFrontend *inst, bool recorded)
 {
     GtkWidget *d = gtk_file_chooser_dialog_new(
-        "Send script file", GTK_WINDOW(inst->window),
+        recorded ? "Select script file" : "Send script file",
+        GTK_WINDOW(inst->window),
         GTK_FILE_CHOOSER_ACTION_OPEN, "Cancel", GTK_RESPONSE_CANCEL,
         "Send", GTK_RESPONSE_OK, NULL);
     char *file = NULL;
@@ -1032,7 +1131,9 @@ static void send_script(GtkFrontend *inst)
         file = gtk_file_chooser_get_filename(GTK_FILE_CHOOSER(d));
     if (r != GTK_RESPONSE_NONE)
         gtk_widget_destroy(d);
-    if (file)
+    if (file && recorded)
+        rhino_rutty_send(inst, file);
+    else if (file)
         send_file(inst, file);
     g_free(file);
 }
@@ -1056,11 +1157,30 @@ enum {
     CMD_HISTORY, CMD_SCRIPT, CMD_CLEARLOG, CMD_FULLSCREEN, CMD_PRINT,
     CMD_TRAY, CMD_ONTOP, CMD_PROTECT, CMD_FONTUP, CMD_FONTDOWN, CMD_NEGATIVE,
     CMD_BLACKWHITE, CMD_TUNNELS, CMD_KNOCK, CMD_ZRECEIVE, CMD_ZSEND,
-    CMD_ZABORT, CMD_NEXTPIC, CMD_AUTOCMD
+    CMD_ZABORT, CMD_NEXTPIC, CMD_AUTOCMD, CMD_ROLLUP, CMD_RUTTY, CMD_SENDFILE,
+    CMD_GETFILE, CMD_BROWSE, CMD_USER
 };
 
 static void ignore(GtkFrontend *inst)
 {
+}
+
+/* cmd is what to type, or a file with a command on each line */
+static void user_command(GtkFrontend *inst, const char *cmd)
+{
+    char *text, **lines;
+
+    if (!g_path_is_absolute(cmd) ||
+        g_file_test(cmd, G_FILE_TEST_IS_EXECUTABLE) ||
+        !g_file_get_contents(cmd, &text, NULL, NULL)) {
+        type_text(inst, cmd, 0);
+        return;
+    }
+    lines = g_strsplit(g_strchomp(text), "\n", -1);
+    for (char **l = lines; *l; l++)
+        type_text(inst, g_strchomp(*l), 0);
+    g_strfreev(lines);
+    g_free(text);
 }
 
 static void command(GtkFrontend *inst, int cmd)
@@ -1069,7 +1189,13 @@ static void command(GtkFrontend *inst, int cmd)
 
     switch (cmd) {
       case CMD_HISTORY: clip_history(inst); break;
-      case CMD_SCRIPT: send_script(inst); break;
+      case CMD_SCRIPT: send_script(inst, false); break;
+      case CMD_RUTTY:
+        if (rhino_rutty_running())
+            rhino_rutty_stop();
+        else
+            send_script(inst, true);
+        break;
       case CMD_CLEARLOG: logclear(inst->logctx); break;
       case CMD_FULLSCREEN: toggle_fullscreen(inst); break;
       case CMD_PRINT: print_clipboard(inst); break;
@@ -1078,10 +1204,14 @@ static void command(GtkFrontend *inst, int cmd)
         set_on_top(inst, !conf_get_bool(inst->conf, CONF_alwaysontop));
         break;
       case CMD_PROTECT: set_protect(inst, !rt->protect); break;
+      case CMD_ROLLUP: roll_up(inst); break;
       case CMD_FONTUP: change_font_size(inst, +1); break;
       case CMD_FONTDOWN: change_font_size(inst, -1); break;
       case CMD_NEGATIVE: change_colours(inst, true); break;
       case CMD_BLACKWHITE: change_colours(inst, false); break;
+      case CMD_SENDFILE: rhino_send_files(inst); break;
+      case CMD_GETFILE: rhino_get_file(inst); break;
+      case CMD_BROWSE: rhino_browse_files(inst); break;
       case CMD_TUNNELS: show_tunnels(inst); break;
       case CMD_KNOCK: rhino_knock(inst, ignore); break;
       case CMD_ZRECEIVE: rhino_zmodem_receive(inst); break;
@@ -1095,6 +1225,9 @@ static void command(GtkFrontend *inst, int cmd)
         if (*conf_get_str(inst->conf, CONF_autocommand))
             type_text(inst, conf_get_str(inst->conf, CONF_autocommand), 0);
         break;
+      default:
+        user_command(inst, rt->commands->pdata[cmd - CMD_USER]);
+        break;
     }
 }
 
@@ -1103,12 +1236,26 @@ static void menu_command(GtkMenuItem *item, gpointer inst)
     command(inst, GPOINTER_TO_INT(g_object_get_data(G_OBJECT(item), "cmd")));
 }
 
+/* a shortcut can go after a tab */
 static GtkWidget *menu_item(GtkFrontend *inst, GtkWidget *menu,
                             const char *text, int cmd)
 {
-    GtkWidget *w = text ? gtk_menu_item_new_with_label(text) :
-        gtk_separator_menu_item_new();
+    GtkWidget *w = text ? gtk_menu_item_new() : gtk_separator_menu_item_new();
+    const char *tab = text ? strchr(text, '\t') : NULL;
 
+    if (tab) {
+        GtkWidget *box = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 24);
+        char *name = g_strndup(text, tab - text);
+        gtk_box_pack_start(GTK_BOX(box), rhino_label(name, NULL),
+                           FALSE, FALSE, 0);
+        gtk_box_pack_end(GTK_BOX(box), rhino_label(tab + 1, "small"),
+                         FALSE, FALSE, 0);
+        gtk_container_add(GTK_CONTAINER(w), box);
+        gtk_widget_show_all(box);
+        g_free(name);
+    } else if (text) {
+        gtk_menu_item_set_label(GTK_MENU_ITEM(w), text);
+    }
     if (cmd >= 0) {
         g_object_set_data(G_OBJECT(w), "cmd", GINT_TO_POINTER(cmd));
         g_signal_connect(w, "activate", G_CALLBACK(menu_command), inst);
@@ -1118,19 +1265,126 @@ static GtkWidget *menu_item(GtkFrontend *inst, GtkWidget *menu,
     return w;
 }
 
+/* Ctrl+Shift+A is the first command and so on, but C, V and H are taken */
+static bool command_key(int n)
+{
+    return n < 26 && !strchr("CVH", 'A' + n);
+}
+
+/* each line is a menu item: name\what to type\ */
+static void add_commands(GtkFrontend *inst, GtkWidget *menu, const char *file)
+{
+    GPtrArray *cmds = inst->rhino.commands;
+    char *text, **lines;
+
+    if (!g_file_get_contents(file, &text, NULL, NULL))
+        return;
+    lines = g_strsplit(text, "\n", -1);
+    for (char **l = lines; *l; l++) {
+        char *cmd = strchr(g_strchomp(*l), '\\'), *label;
+
+        if (!cmd || !g_str_has_suffix(cmd + 1, "\\"))
+            continue;
+        *cmd++ = '\0';
+        cmd[strlen(cmd) - 1] = '\0';
+        label = command_key(cmds->len) ?
+            dupprintf("%s\tCtrl+Shift+%c", *l, 'A' + cmds->len) : dupstr(*l);
+        menu_item(inst, menu, label, CMD_USER + cmds->len);
+        sfree(label);
+        g_ptr_array_add(cmds, g_strdup(cmd));
+    }
+    g_strfreev(lines);
+    g_free(text);
+}
+
+static int not_hidden(const struct dirent *d)
+{
+    return *d->d_name != '.';
+}
+
+/* the same files as portable RhinoSSH on Windows, folders are sub menus */
+static void read_commands(GtkFrontend *inst, GtkWidget *menu, const char *dir,
+                          bool separator)
+{
+    struct dirent **list;
+    int n = scandir(dir, &list, not_hidden, alphasort);
+
+    if (n > 0 && separator)
+        menu_item(inst, menu, NULL, -1);
+    for (int i = 0; i < n; i++) {
+        char *path = g_build_filename(dir, list[i]->d_name, NULL);
+        if (g_file_test(path, G_FILE_TEST_IS_DIR)) {
+            char *name = g_uri_unescape_string(list[i]->d_name, NULL);
+            GtkWidget *sub = gtk_menu_new();
+            gtk_menu_item_set_submenu(
+                GTK_MENU_ITEM(menu_item(inst, menu, name ? name :
+                                        list[i]->d_name, -1)), sub);
+            read_commands(inst, sub, path, false);
+            g_free(name);
+        }
+        g_free(path);
+    }
+    for (int i = 0; i < n; i++) {
+        char *path = g_build_filename(dir, list[i]->d_name, NULL);
+        if (!g_file_test(path, G_FILE_TEST_IS_DIR))
+            add_commands(inst, menu, path);
+        g_free(path);
+        free(list[i]);
+    }
+    if (n >= 0)
+        free(list);
+}
+
+static void commands_menu(GtkFrontend *inst)
+{
+    const char *name = conf_get_str(inst->conf, CONF_saved_as);
+    char *folder = g_uri_escape_string(
+        conf_get_str(inst->conf, CONF_folder), "+@", FALSE);
+    char *session = g_uri_escape_string(*name ? name : "?", "+@", FALSE);
+    char *base = config_dir();
+    char *dirs[] = {
+        g_build_filename(base, "Commands", NULL),
+        g_build_filename(base, "Folders", folder, "Commands", NULL),
+        g_build_filename(base, "Sessions_Commands", session, NULL),
+    };
+    GtkWidget *menu = gtk_menu_new();
+
+    inst->rhino.commands = g_ptr_array_new_with_free_func(g_free);
+    for (int i = 0; i < G_N_ELEMENTS(dirs); i++) {
+        read_commands(inst, menu, dirs[i], i && inst->rhino.commands->len);
+        g_free(dirs[i]);
+    }
+    if (inst->rhino.commands->len)
+        gtk_menu_item_set_submenu(
+            GTK_MENU_ITEM(menu_item(inst, inst->menu, "User Command", -1)),
+            menu);
+    else
+        gtk_widget_destroy(menu);
+    g_free(folder);
+    g_free(session);
+    sfree(base);
+}
+
 static void show_menu(GtkWidget *menu, gpointer data)
 {
     GtkFrontend *inst = data;
     RhinoTerm *rt = &inst->rhino;
     bool busy = rt->zmodem != NULL;
 
+    gtk_menu_item_set_label(GTK_MENU_ITEM(rt->rutty_item),
+                            rhino_rutty_running() ? "Stop Sending Script" :
+                            "Send Recorded Script File...");
+    gtk_widget_set_sensitive(rt->rutty_item, inst->backend != NULL);
     gtk_menu_item_set_label(GTK_MENU_ITEM(rt->ontop_item),
                             conf_get_bool(inst->conf, CONF_alwaysontop) ?
                             "\xe2\x9c\x93 Always on Top" : "Always on Top");
     gtk_menu_item_set_label(GTK_MENU_ITEM(rt->protect_item), rt->protect ?
                             "\xe2\x9c\x93 Protect" : "Protect");
+    gtk_menu_item_set_label(GTK_MENU_ITEM(rt->rollup_item), rt->rolled ?
+                            "\xe2\x9c\x93 Roll-up" : "Roll-up");
     gtk_widget_set_sensitive(rt->log_item, conf_get_int(
                                  inst->conf, CONF_logtype) != LGTYP_NONE);
+    gtk_widget_set_sensitive(rt->pscp_item, rhino_have_pscp());
     gtk_widget_set_sensitive(rt->zreceive_item, !busy && inst->backend);
     gtk_widget_set_sensitive(rt->zsend_item, !busy && inst->backend);
     gtk_widget_set_sensitive(rt->zabort_item, busy);
@@ -1138,8 +1392,11 @@ static void show_menu(GtkWidget *menu, gpointer data)
 
 void rhino_history_item(GtkFrontend *inst)
 {
-    menu_item(inst, inst->menu, "Clipboard History  (Ctrl+Shift+H)",
+    menu_item(inst, inst->menu, "Clipboard History\tCtrl+Shift+H",
               CMD_HISTORY);
+    menu_item(inst, inst->menu, NULL, -1);
+    commands_menu(inst);
+    inst->rhino.rutty_item = menu_item(inst, inst->menu, "", CMD_RUTTY);
     menu_item(inst, inst->menu, NULL, -1);
 }
 
@@ -1154,6 +1411,7 @@ void rhino_menu(GtkFrontend *inst)
     menu_item(inst, m, "Send to Tray", CMD_TRAY);
     rt->ontop_item = menu_item(inst, m, "Always on Top", CMD_ONTOP);
     rt->protect_item = menu_item(inst, m, "Protect", CMD_PROTECT);
+    rt->rollup_item = menu_item(inst, m, "Roll-up", CMD_ROLLUP);
 
     w = menu_item(inst, m, "Font Settings", -1);
     sub = gtk_menu_new();
@@ -1167,6 +1425,8 @@ void rhino_menu(GtkFrontend *inst)
     sub = gtk_menu_new();
     gtk_menu_item_set_submenu(GTK_MENU_ITEM(w), sub);
     menu_item(inst, sub, "Send Script File...", CMD_SCRIPT);
+    rt->pscp_item = menu_item(inst, sub, "Send with pscp...", CMD_SENDFILE);
+    menu_item(inst, sub, "Open Files over SFTP", CMD_BROWSE);
     menu_item(inst, sub, "Print Clipboard", CMD_PRINT);
     menu_item(inst, sub, "Port Forwarding", CMD_TUNNELS);
     menu_item(inst, sub, "Port Knock", CMD_KNOCK);
@@ -1178,7 +1438,7 @@ void rhino_menu(GtkFrontend *inst)
     g_signal_connect(m, "show", G_CALLBACK(show_menu), inst);
 }
 
-
+/* returns true if the key was one of ours */
 bool rhino_key(GtkFrontend *inst, GdkEventKey *event)
 {
     static const struct {
@@ -1186,14 +1446,18 @@ bool rhino_key(GtkFrontend *inst, GdkEventKey *event)
         int cmd;
     } keys[] = {
         { GDK_KEY_h, GDK_CONTROL_MASK | GDK_SHIFT_MASK, CMD_HISTORY },
+        { GDK_KEY_F3, GDK_SHIFT_MASK, CMD_BROWSE },
         { GDK_KEY_F6, GDK_SHIFT_MASK, CMD_TUNNELS },
         { GDK_KEY_F7, GDK_SHIFT_MASK, CMD_PRINT },
         { GDK_KEY_F12, GDK_SHIFT_MASK, CMD_AUTOCMD },
         { GDK_KEY_F2, GDK_CONTROL_MASK, CMD_SCRIPT },
+        { GDK_KEY_F3, GDK_CONTROL_MASK, CMD_SENDFILE },
+        { GDK_KEY_F4, GDK_CONTROL_MASK, CMD_GETFILE },
         { GDK_KEY_F6, GDK_CONTROL_MASK, CMD_TRAY },
         { GDK_KEY_F7, GDK_CONTROL_MASK, CMD_ONTOP },
         { GDK_KEY_F9, GDK_CONTROL_MASK, CMD_PROTECT },
         { GDK_KEY_F11, GDK_CONTROL_MASK, CMD_NEXTPIC },
+        { GDK_KEY_F12, GDK_CONTROL_MASK, CMD_ROLLUP },
     };
     guint mods = event->state & (GDK_CONTROL_MASK | GDK_SHIFT_MASK |
                                  GDK_MOD1_MASK);
@@ -1221,8 +1485,14 @@ bool rhino_key(GtkFrontend *inst, GdkEventKey *event)
             return true;
         }
     }
-    if (inst->rhino.protect && !event->is_modifier)
+    if ((inst->rhino.protect || inst->rhino.rolled) && !event->is_modifier)
         return true;
+    if (mods == (GDK_CONTROL_MASK | GDK_SHIFT_MASK) && key >= GDK_KEY_a &&
+        key < GDK_KEY_a + inst->rhino.commands->len &&
+        command_key(key - GDK_KEY_a)) {
+        command(inst, CMD_USER + key - GDK_KEY_a);
+        return true;
+    }
 
     if ((event->state & GDK_MOD5_MASK) &&
         conf_get_bool(inst->conf, CONF_disablealtgr)) {
@@ -1243,7 +1513,7 @@ bool rhino_key(GtkFrontend *inst, GdkEventKey *event)
     return false;
 }
 
-
+/* returns true if a link was opened, or is about to be */
 bool rhino_click(GtkFrontend *inst, GdkEventButton *event, int x, int y)
 {
     RhinoTerm *rt = &inst->rhino;
@@ -1272,6 +1542,26 @@ bool rhino_click(GtkFrontend *inst, GdkEventButton *event, int x, int y)
     return false;
 }
 
+static gboolean title_click(GtkWidget *window, GdkEventButton *event,
+                            gpointer data)
+{
+    GtkFrontend *inst = data;
+    GtkAllocation bar;
+
+    gtk_widget_get_allocation(gtk_window_get_titlebar(GTK_WINDOW(window)),
+                              &bar);
+    if (event->window != gtk_widget_get_window(window) ||
+        event->type != GDK_BUTTON_PRESS || event->y >= bar.y + bar.height)
+        return FALSE;
+    if (event->button == 1 && (event->state & GDK_CONTROL_MASK))
+        roll_up(inst);
+    else if (event->button == 3)
+        gtk_menu_popup_at_pointer(GTK_MENU(inst->menu), (GdkEvent *)event);
+    else
+        return FALSE;
+    return TRUE;
+}
+
 static gboolean close_now(gpointer data)
 {
     GtkFrontend *inst = data;
@@ -1291,7 +1581,7 @@ bool rhino_protected(GtkFrontend *inst)
     return protect;
 }
 
-
+/* returns true if the window has to stay open to send a last command */
 bool rhino_closing(GtkFrontend *inst)
 {
     RhinoTerm *rt = &inst->rhino;
@@ -1344,6 +1634,12 @@ void rhino_start(GtkFrontend *inst)
     rt->idle_timer = g_timeout_add_seconds(5, anti_idle, inst);
     rt->wake_timer = g_timeout_add_seconds(5, check_wakeup, inst);
     rt->raise_source = g_unix_signal_add(SIGUSR1, raise_signal, inst);
+    g_signal_connect(inst->window, "button-press-event",
+                     G_CALLBACK(title_click), inst);
+
+    rhino_transfer_start(inst);
+    if (*conf_get_str(conf, CONF_saved_as))
+        rhino_recent(conf_get_str(conf, CONF_saved_as));
 
     if (conf_get_bool(conf, CONF_maximize))
         gtk_window_maximize(GTK_WINDOW(inst->window));
@@ -1384,7 +1680,7 @@ void rhino_end(GtkFrontend *inst)
     guint *timers[] = {
         &rt->typing_timer, &rt->reconnect_timer, &rt->idle_timer,
         &rt->wake_timer, &rt->tray_timer, &rt->slide_timer, &rt->close_timer,
-        &rt->raise_source, &rt->clip_source
+        &rt->raise_source, &rt->clip_source, &rt->roll_timer
     };
 
     if (!rt->alive)
@@ -1392,12 +1688,15 @@ void rhino_end(GtkFrontend *inst)
     rt->alive = false;
     save_on_exit(inst);
     rhino_zmodem_stop(inst);
+    rhino_rutty_end();
+    rhino_transfer_end(inst);
     for (int i = 0; i < G_N_ELEMENTS(timers); i++)
         if (*timers[i])
             g_source_remove(*timers[i]);
     if (rt->knock)
         rt->knock->inst = NULL;
     g_queue_clear_full(&rt->typing, free_keys);
+    g_ptr_array_free(rt->commands, TRUE);
     g_strfreev(rt->script);
     g_string_free(rt->seen, TRUE);
     g_clear_object(&rt->tray);

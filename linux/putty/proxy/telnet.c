@@ -84,7 +84,7 @@ static void proxy_telnet_process_queue(ProxyNegotiator *pn)
              * try it.
              */
             s->prompts = proxy_new_prompts(pn->ps);
-            s->prompts->to_server = true;
+            s->prompts->to_server = false;
             s->prompts->from_server = false;
             s->prompts->name = dupstr("Telnet proxy authentication");
             if (flags & TELNET_CMD_MISSING_USERNAME) {

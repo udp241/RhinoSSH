@@ -52,25 +52,25 @@ GtkWidget *rhino_msg_icon(GtkMessageType type)
     return w;
 }
 
-
+/* returns GTK_RESPONSE_NONE if the parent window went away meanwhile, and
+ * then the dialog and everything else that belonged to it is gone too */
 int rhino_run_dialog(GtkWidget *dialog)
 {
     gtk_window_set_destroy_with_parent(GTK_WINDOW(dialog), TRUE);
     return gtk_dialog_run(GTK_DIALOG(dialog));
 }
 
-int rhino_msgbox(GtkWidget *parent, const char *text, GtkMessageType type,
-                 GtkButtonsType buttons)
+GtkWidget *rhino_msgbox_new(GtkWidget *parent, const char *text,
+                            GtkMessageType type, GtkButtonsType buttons)
 {
     GtkWidget *dialog = gtk_dialog_new();
     GtkWidget *box = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 16);
     GtkWidget *label = rhino_label(text, NULL);
     GtkDialog *d = GTK_DIALOG(dialog);
-    int result, first = GTK_RESPONSE_OK;
+    int first = GTK_RESPONSE_OK;
 
     gtk_window_set_title(GTK_WINDOW(dialog), appname);
     gtk_window_set_resizable(GTK_WINDOW(dialog), FALSE);
-    gtk_window_set_modal(GTK_WINDOW(dialog), TRUE);
     if (parent)
         gtk_window_set_transient_for(GTK_WINDOW(dialog), GTK_WINDOW(parent));
     gtk_window_set_position(GTK_WINDOW(dialog), parent ?
@@ -100,7 +100,25 @@ int rhino_msgbox(GtkWidget *parent, const char *text, GtkMessageType type,
 
     rhino_frame(dialog, true);
     gtk_widget_show_all(dialog);
-    result = rhino_run_dialog(dialog);
+    return dialog;
+}
+
+/* for questions that can come up while you're typing */
+void rhino_msgbox_start_on_no(GtkWidget *dialog)
+{
+    GtkDialog *d = GTK_DIALOG(dialog);
+
+    gtk_dialog_set_default_response(d, GTK_RESPONSE_NO);
+    gtk_widget_grab_focus(gtk_dialog_get_widget_for_response(
+                              d, GTK_RESPONSE_NO));
+}
+
+int rhino_msgbox(GtkWidget *parent, const char *text, GtkMessageType type,
+                 GtkButtonsType buttons)
+{
+    GtkWidget *dialog = rhino_msgbox_new(parent, text, type, buttons);
+    int result = rhino_run_dialog(dialog);
+
     if (result != GTK_RESPONSE_NONE)
         gtk_widget_destroy(dialog);
     return result;

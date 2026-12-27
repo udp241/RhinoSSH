@@ -132,7 +132,7 @@ static void local_proxy_opener_coroutine(void *vctx)
             lp->prompts = new_prompts();
             lp->prompts->callback = local_proxy_opener_coroutine;
             lp->prompts->callback_ctx = lp;
-            lp->prompts->to_server = true;
+            lp->prompts->to_server = false;
             lp->prompts->from_server = false;
             lp->prompts->name = dupstr("Local proxy authentication");
             if (flags & TELNET_CMD_MISSING_USERNAME) {

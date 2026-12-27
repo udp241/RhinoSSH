@@ -252,7 +252,7 @@ static void frame_rect(GtkWidget *win, GdkRectangle *r)
     GtkAllocation a;
 
     gtk_widget_get_allocation(bar, r);
-    if (child) {
+    if (child && gtk_widget_get_visible(child)) {
         gtk_widget_get_allocation(child, &a);
         gdk_rectangle_union(r, &a, r);
     }
@@ -342,7 +342,8 @@ static void icon_changed(GtkWindow *win, GParamSpec *spec, gpointer image)
     }
 }
 
-
+/* our own title bar, plus the glowing border. Dialogs just get a close
+ * button. */
 void rhino_frame(GtkWidget *window, bool dialog)
 {
     const char *glyphs = dialog ? "x" : "x+_";

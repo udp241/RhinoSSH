@@ -7,11 +7,13 @@ all:
 
 install:
 	install -Dm755 build/rhinossh $(DEST)/bin/rhinossh
+	install -Dm755 build/rhinossh-pscp $(DEST)/bin/rhinossh-pscp
 	install -Dm644 rhinossh.desktop $(DEST)/share/applications/rhinossh.desktop
 	install -Dm644 rhinossh.png $(DEST)/share/icons/hicolor/256x256/apps/rhinossh.png
 
 uninstall:
-	rm -f $(DEST)/bin/rhinossh $(DEST)/share/applications/rhinossh.desktop \
+	rm -f $(DEST)/bin/rhinossh $(DEST)/bin/rhinossh-pscp \
+		$(DEST)/share/applications/rhinossh.desktop \
 		$(DEST)/share/icons/hicolor/256x256/apps/rhinossh.png
 
 clean:

@@ -5,8 +5,8 @@ typedef enum {
     ST_COLOUR, ST_BUTTON
 } SettingType;
 
-#define MAX_OPTS       6
-#define MAX_CARD_ITEMS 8
+#define MAX_OPTS       7
+#define MAX_CARD_ITEMS 10
 #define MAX_CARDS      8
 
 typedef struct {
@@ -119,7 +119,7 @@ static const SettingsView views[RHINO_SETTINGS_COUNT] = {
         {
             { "AUTHENTICATION", {
                 { "Private key file", ST_FILE, CONF_keyfile, "Your .ppk file for passwordless login" },
-                { "Try SSH agent", ST_TOGGLE, CONF_tryagent, "Use ssh-agent if it's running" },
+                { "Try SSH agent", ST_TOGGLE, CONF_tryagent, "Use the key agent, or ssh-agent, if it's running" },
                 { "Agent forwarding", ST_TOGGLE, CONF_agentfwd, "Let the server use your local keys (convenient but risky)" },
             }},
             { "AUTH OPTIONS", {
@@ -293,6 +293,27 @@ static const SettingsView views[RHINO_SETTINGS_COUNT] = {
                 { "Script file", ST_FILE, CONF_scriptfile, "Pairs of lines: text to wait for, then what to type" },
                 { "Script content", ST_STR, CONF_scriptfilecontent, "Or type the script right here, with \\n between lines" },
             }},
+            { "RECORDED SCRIPT (RUTTY)", {
+                { "Script file", ST_SAVE, CONF_script_filename, "File to replay, or a new one to record into" },
+                { "When connecting", ST_CHOICE, CONF_script_mode, "Record what you type and the server's answers, and replay it later",
+                  {"Off","Replay","Record"}, {0,1,2} },
+            }},
+            { "REPLAYING A RECORDED SCRIPT", {
+                { "Line delay (ms)", ST_INT, CONF_script_line_delay, "Pause before each line" },
+                { "Character delay (ms)", ST_INT, CONF_script_char_delay, "Pause between characters (0 = send whole lines)" },
+                { "Condition line", ST_STR, CONF_script_cond_line, "What a line starts with if it's text to wait for. Twice is a comment." },
+                { "CR/LF translation", ST_CHOICE, CONF_script_crlf, "Use Rec for files that were recorded here",
+                  {"Off","No LF","CR","Rec"}, {0,1,2,3} },
+                { "Halt on", ST_STR, CONF_script_halton, "Stop when the server sends this" },
+                { "Wait for response", ST_CHOICE, CONF_script_enable, "Wait for the server before each line",
+                  {"Off","On"}, {0,1} },
+                { "Except first line", ST_CHOICE, CONF_script_except, "Send the first line without waiting",
+                  {"Off","On"}, {0,1} },
+                { "Conditions from file", ST_CHOICE, CONF_script_cond_use, "Wait for the condition lines in the file",
+                  {"Off","On"}, {0,1} },
+                { "Timeout (secs)", ST_INT, CONF_script_timeout, "Give up if the server doesn't answer in time" },
+                { "Wait for", ST_STR, CONF_script_waitfor, "Text that means the server is ready for the next line" },
+            }},
             { "AUTO-RECONNECT", {
                 { "On wakeup (secs)", ST_INT, CONF_wakeup_reconnect, "Seconds after PC wake-up to reconnect (0 = off)" },
                 { "On failure (secs)", ST_INT, CONF_failure_reconnect, "Seconds to wait before retrying a dropped connection (0 = off)" },
@@ -324,6 +345,15 @@ static const SettingsView views[RHINO_SETTINGS_COUNT] = {
             }},
             { "PORT KNOCKING", {
                 { "Sequence", ST_STR, CONF_portknockingoptions, "Ports to knock before connecting, e.g. 7000,8000:udp,1:s (1:s waits a second)" },
+            }},
+            { "FILE TRANSFER", {
+                { "Protocol", ST_CHOICE, CONF_winscpprot, "For the file manager. pscp uses scp if you pick it, or else sftp.",
+                  {"scp","sftp","ftp","ftps","ftpes","http","https"}, {0,1,2,3,4,5,6} },
+                { "Remote directory", ST_STR, CONF_pscpremotedir, "Where pscp puts files (blank = your home folder)" },
+                { "Drop in current folder", ST_CHOICE, CONF_scp_auto_pwd, "Ask the shell where you are, and put files you drop on the window there",
+                  {"Off","On"}, {0,1} },
+                { "pscp options", ST_STR, CONF_pscpoptions, "Arguments passed to pscp" },
+                { "SFTP connect", ST_STR, CONF_sftpconnect, "[user@]host[:port], if the files are somewhere else" },
             }},
             { "ZMODEM", {
                 { "Receive command", ST_FILE, CONF_rzcommand, "Program that receives files (rz, from the lrzsz package)" },
@@ -639,7 +669,8 @@ static void add_controls(RhinoConfig *rc, const SettingItem *si,
             w = gtk_radio_button_new_with_label_from_widget(
                 (GtkRadioButton *)first, si->opt_labels[i]);
             if (!first) {
-
+                /* an extra hidden button, so nothing looks selected if the
+                 * saved value isn't one of ours */
                 first = w;
                 w = gtk_radio_button_new_with_label_from_widget(
                     GTK_RADIO_BUTTON(first), si->opt_labels[i]);
