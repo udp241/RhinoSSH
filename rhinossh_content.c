@@ -141,7 +141,7 @@ static void connect_saved_session(void)
     PostMessage(g_dialog, WM_COMMAND,
                 MAKEWPARAM(IDC_RHINO_SESSCONNECT, BN_CLICKED), 0);
 
-
+    /* jump list after posting connect, so the session still opens if the rebuild fails */
     add_session_to_jumplist(name);
 }
 
@@ -391,7 +391,7 @@ static void paint_footer(HDC hdc, int w, int h)
     DrawTextA(hdc, status, -1, &lc,
               DT_LEFT | DT_VCENTER | DT_SINGLELINE);
     RECT rcr = rc; rcr.right -= 16;
-    DrawTextA(hdc, "v1.1  -  Build 26100", -1, &rcr,
+    DrawTextA(hdc, "v1.2  -  Build 26100", -1, &rcr,
               DT_RIGHT | DT_VCENTER | DT_SINGLELINE);
     if (of) SelectObject(hdc, of);
 }

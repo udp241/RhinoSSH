@@ -1,7 +1,7 @@
 #include "rcstuff.h"
 
 #define APPNAME "Rhino"
-#define APPDESC "Rhino v1.1 by @rhino241"
+#define APPDESC "Rhino v1.2 by @rhino241"
 
 #include "help.rc2"
 

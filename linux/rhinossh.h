@@ -11,7 +11,7 @@
 #define RGB(r, g, b) "rgb(" #r "," #g "," #b ")"
 #include "../rhinossh_theme.h"
 
-#define RHINO_VERSION "1.1"
+#define RHINO_VERSION "1.2"
 #define RHINO_HOME    "https://github.com/udp241/RhinoSSH"
 
 enum {
@@ -37,7 +37,7 @@ typedef struct RhinoConfig {
     GtkWidget *nav[RHINO_SETTINGS_COUNT + 2];
     Conf *conf;
     bool midsession;
-    char *loaded;
+    char *loaded;                      /* saved session being edited */
     int result;
     post_dialog_fn_t after;
     void *afterctx;
@@ -47,10 +47,10 @@ typedef struct RhinoZmodem RhinoZmodem;
 
 typedef struct RhinoTerm {
     bool alive;
-    bool running;
-    bool connected;
+    bool running;                      /* logged in right now */
+    bool connected;                    /* has been logged in at least once */
     bool answered, password_sent, use_alias, protect, black_on_white;
-    bool was_maximized;
+    bool was_maximized;                /* before it was rolled up */
     GQueue typing;
     char **script;
     int script_pos;
@@ -62,14 +62,14 @@ typedef struct RhinoTerm {
     GdkPixbuf *picture;
     char *picture_file, *raw_title, *server_clip, *run_file;
     int run_fd, x, y, press_x, press_y, old_colours[12];
-    int rolled;
-    GPtrArray *commands;
-    char *login_name;
-    GPtrArray *pscp_args;
+    int rolled;                        /* height before it was rolled up */
+    GPtrArray *commands;               /* from the "User Command" menu */
+    char *login_name;                  /* if it was typed at the prompt */
+    GPtrArray *pscp_args;              /* what to run after port knocking */
     struct RhinoBrowse *browse;
     GSList *dropped;
     guint drop_source;
-    bool want_dir;
+    bool want_dir;                     /* waiting for the shell's folder */
     gint64 last_key, woke;
     double suspended;
     guint typing_timer, reconnect_timer, idle_timer, wake_timer, tray_timer,

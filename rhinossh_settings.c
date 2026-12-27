@@ -1118,7 +1118,7 @@ static void restore_defaults_for_view(int view_idx)
     if (!tmp) return;
     do_defaults(NULL, tmp);
 
-
+    /* without these conf_get_int asserts on a fresh default Conf */
     conf_set_int(tmp, CONF_bcdelay, 0);
     conf_set_int(tmp, CONF_initdelay, 0);
 
@@ -1513,7 +1513,7 @@ static void create_all_edits(HINSTANCE hinst)
 
 static void destroy_all_edits(void)
 {
-
+    /* teardown EN_CHANGE would blank the saved password */
     BOOL was_loading = g_loading;
     g_loading = TRUE;
     for (int vi = 0; vi < RHINO_SETTINGS_COUNT; vi++) {
@@ -1562,7 +1562,7 @@ void rhinossh_settings_create(HWND dialog, HFONT font, void *conf,
     g_current_view = -1;
     g_visible = FALSE;
 
-
+    /* without these conf_get_int asserts on first read */
     if (g_conf) {
         conf_set_int(g_conf, CONF_bcdelay, 0);
         conf_set_int(g_conf, CONF_initdelay, 0);
@@ -1631,7 +1631,7 @@ void rhinossh_settings_switch_view(int view)
 
     if (g_dialog) {
         char title[128];
-        snprintf(title, sizeof(title), "RhinoSSH 1.1 - %s",
+        snprintf(title, sizeof(title), "RhinoSSH 1.2 - %s",
                  g_views[view].title);
         SetWindowTextA(g_dialog, title);
     }

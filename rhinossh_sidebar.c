@@ -375,7 +375,7 @@ static void paint_brand_header(HDC hdc, int w)
         FillRect(hdc, &pillRc, pillBg);
         DeleteObject(pillBg);
         SetTextColor(hdc, RHINO_ACCENT);
-        DrawTextA(hdc, "v1.1", -1, &pillRc,
+        DrawTextA(hdc, "v1.2", -1, &pillRc,
                   DT_CENTER | DT_VCENTER | DT_SINGLELINE);
 
         if (of) SelectObject(hdc, of);
@@ -597,7 +597,7 @@ static LRESULT CALLBACK SidebarWndProc(HWND hwnd, UINT msg,
 
             if (strcmp(it->path, "Session") == 0) {
                 rhinossh_content_switch_view(0);
-                SetWindowTextA(g_dialog, "RhinoSSH 1.1 - Sessions");
+                SetWindowTextA(g_dialog, "RhinoSSH 1.2 - Sessions");
             }
 
             if (g_treeview && IsWindow(g_treeview) && it->tv_item)
