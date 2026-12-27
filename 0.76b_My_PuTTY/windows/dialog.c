@@ -1562,7 +1562,8 @@ int win_seat_verify_ssh_host_key(
  */
 int win_seat_confirm_weak_crypto_primitive(
     Seat *seat, const char *algtype, const char *algname,
-    void (*callback)(void *ctx, int result), void *ctx)
+    void (*callback)(void *ctx, int result), void *ctx,
+    WeakCryptoReason wcr)
 {
     static const char mbtitle[] = "%s Security Alert";
     static const char msg[] =
@@ -1570,10 +1571,18 @@ int win_seat_confirm_weak_crypto_primitive(
 	"is %s, which is below the configured\n"
 	"warning threshold.\n"
 	"Do you want to continue with this connection?\n";
+    static const char terrapin_msg[] =
+	"The %s selected for this session is %s, which, with this server, "
+	"is vulnerable to the 'Terrapin' attack CVE-2023-48795, potentially "
+	"allowing an attacker to modify the encrypted session.\n\n"
+	"Upgrading, patching, or reconfiguring this SSH server is the best "
+	"way to avoid this vulnerability, if possible.\n\n"
+	"Do you want to continue with this connection?\n";
     char *message, *title;
     int mbret;
 
-    message = dupprintf(msg, algtype, algname);
+    message = dupprintf(wcr == WCR_TERRAPIN ? terrapin_msg : msg,
+			algtype, algname);
     title = dupprintf(mbtitle, appname);
     mbret = MessageBox(NULL, message, title,
 		       MB_ICONWARNING | MB_YESNO | MB_DEFBUTTON2);

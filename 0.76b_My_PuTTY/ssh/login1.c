@@ -344,7 +344,7 @@ static void ssh1_login_process_queue(PacketProtocolLayer *ppl)
         if (warn) {
             s->dlgret = seat_confirm_weak_crypto_primitive(
                 s->ppl.seat, "cipher", cipher_string,
-                ssh1_login_dialog_callback, s);
+                ssh1_login_dialog_callback, s, WCR_BELOW_THRESHOLD);
             crMaybeWaitUntilV(s->dlgret >= 0);
             if (s->dlgret == 0) {
                 ssh_user_close(s->ppl.ssh, "User aborted at cipher warning");

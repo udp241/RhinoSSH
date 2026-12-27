@@ -1119,16 +1119,10 @@ static void ecdsa_sign(ssh_key *key, ptrlen data,
 
     mp_int *z = ecdsa_signing_exponent_from_data(ek->curve, extra, data);
 
-    /* Generate k between 1 and curve->n, using the same deterministic
-     * k generation system we use for conventional DSA. */
-    mp_int *k;
-    {
-        unsigned char digest[20];
-        hash_simple(&ssh_sha1, data, digest);
-        k = dss_gen_k(
-            "ECDSA deterministic k generator", ek->curve->w.G_order,
-            ek->privateKey, digest, sizeof(digest));
-    }
+    /* Generate any valid exponent k, using the RFC 6979 deterministic
+     * procedure. */
+    mp_int *k = rfc6979(
+        extra->hash, ek->curve->w.G_order, ek->privateKey, data);
 
     WeierstrassPoint *kG = ecc_weierstrass_multiply(ek->curve->w.G, k);
     mp_int *x;
@@ -1650,7 +1644,7 @@ const ssh_keyalg *ec_alg_by_oid(int len, const void *oid,
     static const ssh_keyalg *algs_with_oid[] = {
         &ssh_ecdsa_nistp256,
         &ssh_ecdsa_nistp384,
-        /* &ssh_ecdsa_nistp521 - REMOVED: CVE-2024-31497 */
+        &ssh_ecdsa_nistp521,
     };
     int i;
 
@@ -1674,7 +1668,7 @@ const unsigned char *ec_alg_oid(const ssh_keyalg *alg,
     return extra->oid;
 }
 
-const int ec_nist_curve_lengths[] = { 256, 384 }; /* 521 removed: CVE-2024-31497 */
+const int ec_nist_curve_lengths[] = { 256, 384, 521 };
 const int n_ec_nist_curve_lengths = lenof(ec_nist_curve_lengths);
 
 const int ec_ed_curve_lengths[] = { 255, 448 };
@@ -1686,7 +1680,7 @@ bool ec_nist_alg_and_curve_by_bits(
     switch (bits) {
       case 256: *alg = &ssh_ecdsa_nistp256; break;
       case 384: *alg = &ssh_ecdsa_nistp384; break;
-      /* case 521: removed - CVE-2024-31497 */
+      case 521: *alg = &ssh_ecdsa_nistp521; break;
       default: return false;
     }
     *curve = ((struct ecsign_extra *)(*alg)->extra)->curve();

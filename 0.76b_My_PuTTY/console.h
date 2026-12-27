@@ -10,6 +10,7 @@ extern const char hk_wrongmsg_interactive_intro[];
 extern const char hk_wrongmsg_interactive_prompt[];
 
 extern const char weakcrypto_msg_common_fmt[];
+extern const char terrapin_msg_common_fmt[];
 
 extern const char weakhk_msg_common_fmt[];
 

@@ -202,7 +202,7 @@ all: pageant.exe plink.exe pscp.exe psftp.exe psocks.exe putty.exe \
 pageant.exe: aqsync.o be_misc.o callback.o conf.o ecc-arithmetic.o errsock.o marshal.o \
 		memory.o misc.o mpint.o pageant.o pageant.res.o aes.o \
 		argon2.o pubkey-ppk.o blake2.o des.o dsa.o \
-		ecc-ssh.o hmac.o md5.o sshpubk.o rsa.o sha256.o \
+		ecc-ssh.o rfc6979.o hmac.o md5.o sshpubk.o rsa.o sha256.o \
 		sha512.o sha1.o sha3.o stripctrl.o tree234.o utils.o \
 		version.o wcwidth.o cryptoapi.o handle-io.o help.o \
 		handle-socket.o network.o named-pipe-client.o named-pipe-server.o \
@@ -214,7 +214,7 @@ pageant.exe: aqsync.o be_misc.o callback.o conf.o ecc-arithmetic.o errsock.o mar
 		be_misc.o callback.o conf.o ecc-arithmetic.o errsock.o marshal.o \
 		memory.o misc.o mpint.o pageant.o pageant.res.o aes.o \
 		argon2.o pubkey-ppk.o blake2.o des.o dsa.o \
-		ecc-ssh.o hmac.o md5.o sshpubk.o rsa.o sha256.o \
+		ecc-ssh.o rfc6979.o hmac.o md5.o sshpubk.o rsa.o sha256.o \
 		sha512.o sha1.o sha3.o stripctrl.o tree234.o utils.o \
 		version.o wcwidth.o cryptoapi.o handle-io.o help.o \
 		handle-socket.o network.o named-pipe-client.o named-pipe-server.o \
@@ -240,7 +240,7 @@ plink.exe: agentf.o aqsync.o \
 		kex2-client.o transient-hostkey-cache.o transport2.o \
 		userauth2-client.o aes.o arcfour.o argon2.o pubkey-ppk.o \
 		blake2.o blowfish.o chacha20-poly1305.o common.o crc32.o \
-		crc-attack-detector.o des.o diffie-hellman.o dsa.o ecc-ssh.o gssc.o \
+		crc-attack-detector.o des.o diffie-hellman.o dsa.o ecc-ssh.o rfc6979.o gssc.o \
 		hmac.o mac.o md5.o prng.o sshpubk.o sshrand.o \
 		rsa.o sha256.o sha512.o sha1.o sha3.o sharing.o \
 		sshutils.o verstring.o zlib.o stripctrl.o supdup.o \
@@ -268,7 +268,7 @@ plink.exe: agentf.o aqsync.o \
 		transient-hostkey-cache.o transport2.o userauth2-client.o aes.o \
 		arcfour.o argon2.o pubkey-ppk.o blake2.o blowfish.o \
 		chacha20-poly1305.o common.o crc32.o crc-attack-detector.o des.o diffie-hellman.o \
-		dsa.o ecc-ssh.o gssc.o hmac.o mac.o md5.o \
+		dsa.o ecc-ssh.o rfc6979.o gssc.o hmac.o mac.o md5.o \
 		prng.o sshpubk.o sshrand.o rsa.o sha256.o sha512.o \
 		sha1.o sha3.o sharing.o sshutils.o verstring.o \
 		zlib.o stripctrl.o supdup.o telnet.o timing.o tree234.o \
@@ -296,7 +296,7 @@ pscp.exe: agentf.o aqsync.o be_misc.o be_ssh.o callback.o clicons.o \
 		kex2-client.o transient-hostkey-cache.o transport2.o \
 		userauth2-client.o aes.o arcfour.o argon2.o pubkey-ppk.o \
 		blake2.o blowfish.o chacha20-poly1305.o common.o crc32.o \
-		crc-attack-detector.o des.o diffie-hellman.o dsa.o ecc-ssh.o gssc.o \
+		crc-attack-detector.o des.o diffie-hellman.o dsa.o ecc-ssh.o rfc6979.o gssc.o \
 		hmac.o mac.o md5.o prng.o sshpubk.o sshrand.o \
 		rsa.o sha256.o sha512.o sha1.o sha3.o sharing.o \
 		sshutils.o verstring.o zlib.o stripctrl.o timing.o \
@@ -320,7 +320,7 @@ pscp.exe: agentf.o aqsync.o be_misc.o be_ssh.o callback.o clicons.o \
 		transport2.o userauth2-client.o aes.o arcfour.o \
 		argon2.o pubkey-ppk.o blake2.o blowfish.o chacha20-poly1305.o \
 		common.o crc32.o crc-attack-detector.o des.o diffie-hellman.o dsa.o \
-		ecc-ssh.o gssc.o hmac.o mac.o md5.o prng.o \
+		ecc-ssh.o rfc6979.o gssc.o hmac.o mac.o md5.o prng.o \
 		sshpubk.o sshrand.o rsa.o sha256.o sha512.o sha1.o \
 		sha3.o sharing.o sshutils.o verstring.o zlib.o \
 		stripctrl.o timing.o tree234.o utils.o version.o wcwidth.o \
@@ -347,7 +347,7 @@ psftp.exe: agentf.o aqsync.o be_misc.o be_ssh.o callback.o clicons.o \
 		kex2-client.o transient-hostkey-cache.o transport2.o \
 		userauth2-client.o aes.o arcfour.o argon2.o pubkey-ppk.o \
 		blake2.o blowfish.o chacha20-poly1305.o common.o crc32.o \
-		crc-attack-detector.o des.o diffie-hellman.o dsa.o ecc-ssh.o gssc.o \
+		crc-attack-detector.o des.o diffie-hellman.o dsa.o ecc-ssh.o rfc6979.o gssc.o \
 		hmac.o mac.o md5.o prng.o sshpubk.o sshrand.o \
 		rsa.o sha256.o sha512.o sha1.o sha3.o sharing.o \
 		sshutils.o verstring.o zlib.o stripctrl.o timing.o \
@@ -371,7 +371,7 @@ psftp.exe: agentf.o aqsync.o be_misc.o be_ssh.o callback.o clicons.o \
 		transient-hostkey-cache.o transport2.o userauth2-client.o aes.o \
 		arcfour.o argon2.o pubkey-ppk.o blake2.o blowfish.o \
 		chacha20-poly1305.o common.o crc32.o crc-attack-detector.o des.o diffie-hellman.o \
-		dsa.o ecc-ssh.o gssc.o hmac.o mac.o md5.o \
+		dsa.o ecc-ssh.o rfc6979.o gssc.o hmac.o mac.o md5.o \
 		prng.o sshpubk.o sshrand.o rsa.o sha256.o sha512.o \
 		sha1.o sha3.o sharing.o sshutils.o verstring.o \
 		zlib.o stripctrl.o timing.o tree234.o utils.o version.o \
@@ -416,7 +416,7 @@ putty.exe: agentf.o aqsync.o be_all_s.o be_misc.o callback.o cmdline.o \
 		kex2-client.o transient-hostkey-cache.o transport2.o \
 		userauth2-client.o aes.o arcfour.o argon2.o pubkey-ppk.o \
 		blake2.o blowfish.o chacha20-poly1305.o common.o crc32.o \
-		crc-attack-detector.o des.o diffie-hellman.o dsa.o ecc-ssh.o gssc.o \
+		crc-attack-detector.o des.o diffie-hellman.o dsa.o ecc-ssh.o rfc6979.o gssc.o \
 		hmac.o mac.o md5.o prng.o sshpubk.o sshrand.o \
 		rsa.o sha256.o sha512.o sha1.o sha3.o sharing.o \
 		sshutils.o verstring.o zlib.o stripctrl.o supdup.o \
@@ -448,7 +448,7 @@ putty.exe: agentf.o aqsync.o be_all_s.o be_misc.o callback.o cmdline.o \
 		kex2-client.o transient-hostkey-cache.o transport2.o \
 		userauth2-client.o aes.o arcfour.o argon2.o pubkey-ppk.o \
 		blake2.o blowfish.o chacha20-poly1305.o common.o crc32.o \
-		crc-attack-detector.o des.o diffie-hellman.o dsa.o ecc-ssh.o gssc.o \
+		crc-attack-detector.o des.o diffie-hellman.o dsa.o ecc-ssh.o rfc6979.o gssc.o \
 		hmac.o mac.o md5.o prng.o sshpubk.o sshrand.o \
 		rsa.o sha256.o sha512.o sha1.o sha3.o sharing.o \
 		sshutils.o verstring.o zlib.o stripctrl.o supdup.o \
@@ -479,7 +479,7 @@ puttygen.exe: conf.o ecc-arithmetic.o import.o marshal.o memory.o millerrabin.o 
 		mpint.o mpunsafe.o notiming.o pockle.o primecandidate.o \
 		puttygen.res.o smallprimes.o aes.o argon2.o \
 		pubkey-ppk.o bcrypt.o blake2.o blowfish.o des.o \
-		dsa.o cryptodsa.o ecc-ssh.o ecdsa.o hmac.o md5.o \
+		dsa.o cryptodsa.o ecc-ssh.o rfc6979.o ecdsa.o hmac.o md5.o \
 		prime.o prng.o sshpubk.o sshrand.o rsa.o rsag.o \
 		sha256.o sha512.o sha1.o sha3.o stripctrl.o \
 		tree234.o utils.o version.o wcwidth.o controls.o help.o \
@@ -492,7 +492,7 @@ puttygen.exe: conf.o ecc-arithmetic.o import.o marshal.o memory.o millerrabin.o 
 		mpunsafe.o notiming.o pockle.o primecandidate.o \
 		puttygen.res.o smallprimes.o aes.o argon2.o \
 		pubkey-ppk.o bcrypt.o blake2.o blowfish.o des.o \
-		dsa.o cryptodsa.o ecc-ssh.o ecdsa.o hmac.o md5.o \
+		dsa.o cryptodsa.o ecc-ssh.o rfc6979.o ecdsa.o hmac.o md5.o \
 		prime.o prng.o sshpubk.o sshrand.o rsa.o rsag.o \
 		sha256.o sha512.o sha1.o sha3.o stripctrl.o \
 		tree234.o utils.o version.o wcwidth.o controls.o help.o \
@@ -532,7 +532,7 @@ testcrypt.exe: ecc-arithmetic.o marshal.o memory.o millerrabin.o mpint.o mpunsaf
 		pockle.o primecandidate.o smallprimes.o aes.o arcfour.o \
 		argon2.o pubkey-ppk.o blake2.o blowfish.o chacha20-poly1305.o \
 		crc32.o crc-attack-detector.o des.o diffie-hellman.o dsa.o cryptodsa.o \
-		ecc-ssh.o ecdsa.o hmac.o md5.o prime.o prng.o \
+		ecc-ssh.o rfc6979.o ecdsa.o hmac.o md5.o prime.o prng.o \
 		sshpubk.o rsa.o rsag.o sha256.o sha512.o sha1.o \
 		sha3.o testcrypt.o tree234.o utils.o
 	$(CC) $(LDFLAGS) -o $@ -Wl,-Map,testcrypt.map ecc-arithmetic.o marshal.o \
@@ -540,7 +540,7 @@ testcrypt.exe: ecc-arithmetic.o marshal.o memory.o millerrabin.o mpint.o mpunsaf
 		primecandidate.o smallprimes.o aes.o arcfour.o \
 		argon2.o pubkey-ppk.o blake2.o blowfish.o chacha20-poly1305.o \
 		crc32.o crc-attack-detector.o des.o diffie-hellman.o dsa.o cryptodsa.o \
-		ecc-ssh.o ecdsa.o hmac.o md5.o prime.o prng.o \
+		ecc-ssh.o rfc6979.o ecdsa.o hmac.o md5.o prime.o prng.o \
 		sshpubk.o rsa.o rsag.o sha256.o sha512.o sha1.o \
 		sha3.o testcrypt.o tree234.o utils.o
 
@@ -1300,6 +1300,11 @@ gssc.o: ../ssh/gssc.c ../putty.h ../ssh/gssc.h ../misc.h ../defs.h \
 		../unix/unix.h ../tree234.h ../windows/help.h \
 		../charset/charset.h
 	$(CC) $(COMPAT) $(CFLAGS) $(XFLAGS) -c ../ssh/gssc.c
+
+rfc6979.o: ../crypto/rfc6979.c ../ssh.h ../mpint.h ../misc.h ../puttymem.h \
+		../tree234.h ../network.h ../ssh/ttymode-list.h ../defs.h \
+		../marshal.h
+	$(CC) $(COMPAT) $(CFLAGS) $(XFLAGS) -c ../crypto/rfc6979.c
 
 hmac.o: ../crypto/hmac.c ../ssh.h ../puttymem.h ../tree234.h ../network.h \
 		../misc.h ../ssh/ttymode-list.h ../defs.h ../marshal.h
@@ -2289,7 +2294,7 @@ putty_notrans.exe: agentf.o aqsync.o be_all_s.o be_misc.o callback.o cmdline.o \
 		connection2.o connection2-client.o kex2-client.o \
 		transient-hostkey-cache.o transport2.o userauth2-client.o aes.o \
 		arcfour.o pubkey-ppk.o blowfish.o chacha20-poly1305.o common.o \
-		crc32.o crc-attack-detector.o des.o diffie-hellman.o dsa.o ecc-ssh.o \
+		crc32.o crc-attack-detector.o des.o diffie-hellman.o dsa.o ecc-ssh.o rfc6979.o \
 		gssc.o hmac.o mac.o md5.o prng.o sshpubk.o \
 		sshrand.o rsa.o sha256.o sha512.o sha1.o sharing.o \
 		verstring.o zlib.o stripctrl.o telnet.o terminal.o \
@@ -2316,7 +2321,7 @@ putty_notrans.exe: agentf.o aqsync.o be_all_s.o be_misc.o callback.o cmdline.o \
 		connection2.o connection2-client.o kex2-client.o \
 		transient-hostkey-cache.o transport2.o userauth2-client.o aes.o \
 		arcfour.o pubkey-ppk.o blowfish.o chacha20-poly1305.o common.o \
-		crc32.o crc-attack-detector.o des.o diffie-hellman.o dsa.o ecc-ssh.o \
+		crc32.o crc-attack-detector.o des.o diffie-hellman.o dsa.o ecc-ssh.o rfc6979.o \
 		gssc.o hmac.o mac.o md5.o prng.o sshpubk.o \
 		sshrand.o rsa.o sha256.o sha512.o sha1.o sharing.o \
 		verstring.o zlib.o stripctrl.o telnet.o terminal.o \
@@ -2348,7 +2353,7 @@ putty_portable.exe: agentf.o aqsync.o be_all_s.o be_misc.o callback.o cmdline.o 
 		kex2-client.o transient-hostkey-cache.o transport2.o \
 		userauth2-client.o aes.o arcfour.o argon2.o pubkey-ppk.o \
 		blake2.o blowfish.o chacha20-poly1305.o common.o crc32.o \
-		crc-attack-detector.o des.o diffie-hellman.o dsa.o ecc-ssh.o gssc.o \
+		crc-attack-detector.o des.o diffie-hellman.o dsa.o ecc-ssh.o rfc6979.o gssc.o \
 		hmac.o mac.o md5.o prng.o sshpubk.o sshrand.o \
 		rsa.o sha256.o sha512.o sha1.o sha3.o sharing.o \
 		sshutils.o verstring.o zlib.o stripctrl.o supdup.o \
@@ -2381,7 +2386,7 @@ putty_portable.exe: agentf.o aqsync.o be_all_s.o be_misc.o callback.o cmdline.o 
 		kex2-client.o transient-hostkey-cache.o transport2.o \
 		userauth2-client.o aes.o arcfour.o argon2.o pubkey-ppk.o \
 		blake2.o blowfish.o chacha20-poly1305.o common.o crc32.o \
-		crc-attack-detector.o des.o diffie-hellman.o dsa.o ecc-ssh.o gssc.o \
+		crc-attack-detector.o des.o diffie-hellman.o dsa.o ecc-ssh.o rfc6979.o gssc.o \
 		hmac.o mac.o md5.o prng.o sshpubk.o sshrand.o \
 		rsa.o sha256.o sha512.o sha1.o sha3.o sharing.o \
 		sshutils.o verstring.o zlib.o stripctrl.o supdup.o \

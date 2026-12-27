@@ -244,7 +244,8 @@ int win_seat_verify_ssh_host_key(
     void (*callback)(void *ctx, int result), void *ctx);
 int win_seat_confirm_weak_crypto_primitive(
     Seat *seat, const char *algtype, const char *algname,
-    void (*callback)(void *ctx, int result), void *ctx);
+    void (*callback)(void *ctx, int result), void *ctx,
+    WeakCryptoReason wcr);
 int win_seat_confirm_weak_cached_hostkey(
     Seat *seat, const char *algname, const char *betteralgs,
     void (*callback)(void *ctx, int result), void *ctx);

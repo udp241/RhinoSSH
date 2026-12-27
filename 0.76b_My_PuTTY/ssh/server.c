@@ -99,7 +99,8 @@ void mainchan_terminal_size(mainchan *mc, int width, int height) {}
  * server, it's not up to us to give user warnings */
 static int server_confirm_weak_crypto_primitive(
     Seat *seat, const char *algtype, const char *algname,
-    void (*callback)(void *ctx, int result), void *ctx) { return 1; }
+    void (*callback)(void *ctx, int result), void *ctx,
+    WeakCryptoReason wcr) { return 1; }
 static int server_confirm_weak_cached_hostkey(
     Seat *seat, const char *algname, const char *betteralgs,
     void (*callback)(void *ctx, int result), void *ctx) { return 1; }

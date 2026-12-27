@@ -133,14 +133,16 @@ int console_verify_ssh_host_key(
 
 int console_confirm_weak_crypto_primitive(
     Seat *seat, const char *algtype, const char *algname,
-    void (*callback)(void *ctx, int result), void *ctx)
+    void (*callback)(void *ctx, int result), void *ctx,
+    WeakCryptoReason wcr)
 {
     HANDLE hin;
     DWORD savemode, i;
 
     char line[32];
 
-    fprintf(stderr, weakcrypto_msg_common_fmt, algtype, algname);
+    fprintf(stderr, wcr == WCR_TERRAPIN ? terrapin_msg_common_fmt :
+            weakcrypto_msg_common_fmt, algtype, algname);
 
     if (console_batch_mode) {
         fputs(console_abandoned_msg, stderr);

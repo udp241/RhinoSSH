@@ -51,7 +51,7 @@ struct kexinit_algorithm {
     X(HK_ED448, ssh_ecdsa_ed448)                \
     X(HK_ECDSA, ssh_ecdsa_nistp256)             \
     X(HK_ECDSA, ssh_ecdsa_nistp384)             \
-    /* X(HK_ECDSA, ssh_ecdsa_nistp521) - REMOVED: CVE-2024-31497 */             \
+    X(HK_ECDSA, ssh_ecdsa_nistp521)             \
     X(HK_DSA, ssh_dss)                          \
     X(HK_RSA, ssh_rsa_sha512)                   \
     X(HK_RSA, ssh_rsa_sha256)                   \
@@ -167,6 +167,9 @@ struct ssh2_transport_state {
 
     int nbits, pbits;
     bool warn_kex, warn_hk, warn_cscipher, warn_sccipher;
+    struct {
+        const char *csvuln, *scvuln;
+    } terrapin;
     mp_int *p, *g, *e, *f, *K;
     strbuf *outgoing_kexinit, *incoming_kexinit;
     strbuf *client_kexinit, *server_kexinit; /* aliases to the above */
@@ -186,6 +189,8 @@ struct ssh2_transport_state {
     bool warned_about_no_gss_transient_hostkey;
     bool got_session_id;
     bool can_send_ext_info, post_newkeys_ext_info;
+    bool strict_kex, enabled_incoming_crypto;
+    bool seen_non_kexinit;
     int dlgret;
     bool guessok;
     bool ignorepkt;

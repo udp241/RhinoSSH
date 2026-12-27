@@ -139,6 +139,8 @@ typedef struct ssh_compression_alg ssh_compression_alg;
 typedef struct ssh2_userkey ssh2_userkey;
 typedef struct ssh2_macalg ssh2_macalg;
 typedef struct ssh2_mac ssh2_mac;
+typedef struct RFC6979 RFC6979;
+typedef struct RFC6979Result RFC6979Result;
 typedef struct ssh_cipheralg ssh_cipheralg;
 typedef struct ssh_cipher ssh_cipher;
 typedef struct ssh2_ciphers ssh2_ciphers;
@@ -168,6 +170,13 @@ typedef struct logblank_t logblank_t;
 
 typedef struct BinaryPacketProtocol BinaryPacketProtocol;
 typedef struct PacketProtocolLayer PacketProtocolLayer;
+
+/* Reasons why something warned by confirm_weak_crypto_primitive might
+ * be considered weak */
+typedef enum WeakCryptoReason {
+    WCR_BELOW_THRESHOLD, /* user has told us to consider it weak */
+    WCR_TERRAPIN,        /* known vulnerability CVE-2023-48795 */
+} WeakCryptoReason;
 
 /* Do a compile-time type-check of 'to_check' (without evaluating it),
  * as a side effect of returning the value 'to_return'. Note that

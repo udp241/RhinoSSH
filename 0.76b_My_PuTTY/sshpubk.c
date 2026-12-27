@@ -566,7 +566,7 @@ const ssh_keyalg *const all_keyalgs[] = {
     &ssh_dss,
     &ssh_ecdsa_nistp256,
     &ssh_ecdsa_nistp384,
-    /* &ssh_ecdsa_nistp521 - REMOVED: CVE-2024-31497 */
+    &ssh_ecdsa_nistp521,
     &ssh_ecdsa_ed25519,
     &ssh_ecdsa_ed448,
 };

@@ -1146,7 +1146,8 @@ struct SeatVtable {
      */
     int (*confirm_weak_crypto_primitive)(
         Seat *seat, const char *algtype, const char *algname,
-        void (*callback)(void *ctx, int result), void *ctx);
+        void (*callback)(void *ctx, int result), void *ctx,
+        WeakCryptoReason wcr);
 
     /*
      * Variant form of confirm_weak_crypto_primitive, which prints a
@@ -1269,8 +1270,9 @@ static inline int seat_verify_ssh_host_key(
                                        cb, ctx); }
 static inline int seat_confirm_weak_crypto_primitive(
     Seat *seat, const char *atyp, const char *aname,
-    void (*cb)(void *ctx, int result), void *ctx)
-{ return seat->vt->confirm_weak_crypto_primitive(seat, atyp, aname, cb, ctx); }
+    void (*cb)(void *ctx, int result), void *ctx, WeakCryptoReason wcr)
+{ return seat->vt->confirm_weak_crypto_primitive(seat, atyp, aname, cb, ctx,
+                                                 wcr); }
 static inline int seat_confirm_weak_cached_hostkey(
     Seat *seat, const char *aname, const char *better,
     void (*cb)(void *ctx, int result), void *ctx)
@@ -1334,7 +1336,8 @@ int nullseat_verify_ssh_host_key(
     void (*callback)(void *ctx, int result), void *ctx);
 int nullseat_confirm_weak_crypto_primitive(
     Seat *seat, const char *algtype, const char *algname,
-    void (*callback)(void *ctx, int result), void *ctx);
+    void (*callback)(void *ctx, int result), void *ctx,
+    WeakCryptoReason wcr);
 int nullseat_confirm_weak_cached_hostkey(
     Seat *seat, const char *algname, const char *betteralgs,
     void (*callback)(void *ctx, int result), void *ctx);
@@ -1366,7 +1369,8 @@ int console_verify_ssh_host_key(
     void (*callback)(void *ctx, int result), void *ctx);
 int console_confirm_weak_crypto_primitive(
     Seat *seat, const char *algtype, const char *algname,
-    void (*callback)(void *ctx, int result), void *ctx);
+    void (*callback)(void *ctx, int result), void *ctx,
+    WeakCryptoReason wcr);
 int console_confirm_weak_cached_hostkey(
     Seat *seat, const char *algname, const char *betteralgs,
     void (*callback)(void *ctx, int result), void *ctx);

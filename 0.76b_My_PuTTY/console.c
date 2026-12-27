@@ -49,6 +49,14 @@ const char weakcrypto_msg_common_fmt[] =
     "The first %s supported by the server is\n"
     "%s, which is below the configured warning threshold.\n";
 
+const char terrapin_msg_common_fmt[] =
+    "The %s selected for this session is %s,\n"
+    "which, with this server, is vulnerable to the 'Terrapin' attack\n"
+    "CVE-2023-48795, potentially allowing an attacker to modify the\n"
+    "encrypted session.\n"
+    "Upgrading, patching, or reconfiguring this SSH server is the best\n"
+    "way to avoid this vulnerability, if possible.\n";
+
 const char weakhk_msg_common_fmt[] =
     "The first host key type we have stored for this server\n"
     "is %s, which is below the configured warning threshold.\n"
