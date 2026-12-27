@@ -371,6 +371,7 @@ static SeatPromptResult sshproxy_get_userpass_input(Seat *seat, prompts_t *p)
          * If we have access to the outer Seat, pass this prompt
          * request on to it.
          */
+        p->to_server = false;
         return seat_get_userpass_input(wrap(sp->clientseat), p);
     }
 

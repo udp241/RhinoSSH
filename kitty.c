@@ -2387,7 +2387,7 @@ void GetOneFile( HWND hwnd, char * directory, const char * filename ) {
             strcat(buffer, filename ) ; 
         }
     }
-    if( dir[strlen(dir)-1]=='\\' ) { strcat( dir, "\\" ) ; }
+    if( dir[strlen(dir)-1]=='\\' ) { strcat( dir, "." ) ; }
     strcat( buffer, "\" \"" ) ; strcat( buffer, dir ) ; strcat( buffer, "\"" ) ;
     //strcat( buffer, " > kitty.log 2>&1" ) ; //if( !system( buffer ) ) unlink( "rhinossh.log" ) ;
 
@@ -2508,7 +2508,7 @@ void GetFile( HWND hwnd ) {
                     }
                     strcat( buffer, ":" ) ;
                     strcat( buffer, pst ) ; strcat( buffer, "\" \"" ) ;
-                    if( dir[strlen(dir)-1]=='\\' ) { strcat( dir, "\\" ) ; }
+                    if( dir[strlen(dir)-1]=='\\' ) { strcat( dir, "." ) ; }
                     strcat( buffer, dir ) ; strcat( buffer, "\"" ) ;
                 }
                 GlobalUnlock( hglb ) ;

@@ -104,6 +104,8 @@ extern const ProxyNegotiatorVT telnet_proxy_negotiator_vt;
  * Centralised functions to allow ProxyNegotiators to get hold of a
  * prompts_t, and to deal with SeatPromptResults coming back.
  */
+bool proxy_for_destination(SockAddr *addr, const char *hostname,
+                           int port, Conf *conf);
 prompts_t *proxy_new_prompts(ProxySocket *ps);
 void proxy_spr_abort(ProxyNegotiator *pn, SeatPromptResult spr);
 

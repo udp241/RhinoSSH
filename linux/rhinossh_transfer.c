@@ -11,13 +11,14 @@
 #include "window.h"
 #include "ssh.h"
 #include "pageant.h"
+#include "proxy/proxy.h"
 
 #define PSCP "rhinossh-pscp"
 
-
+/* one of these per pscp, like the console windows on Windows */
 typedef struct {
     GtkWidget *window, *view, *answer, *button;
-    GtkTextMark *mark;
+    GtkTextMark *mark;                 /* start of the line being printed */
     GString *line;
     bool cr, progress;
     int tty;
@@ -80,7 +81,7 @@ static gboolean from_pscp(gint fd, GIOCondition cond, gpointer data)
         return G_SOURCE_REMOVE;
     }
     add_text(t, buf, n);
-
+    /* it only stops in the middle of a line to ask something */
     if (t->line->len && !t->progress) {
         gtk_entry_set_visibility(GTK_ENTRY(t->answer), !tcgetattr(fd, &tio) &&
                                  (tio.c_lflag & ECHO));
@@ -149,7 +150,7 @@ static void transfer_closed(GtkWidget *w, gpointer data)
         gtk_main_quit();
 }
 
-
+/* true if we have to stay after the terminal has closed */
 bool rhino_transfer_busy(void)
 {
     quit_after = transfers > 0;
@@ -198,12 +199,12 @@ static void transfer_window(Transfer *t)
     gtk_widget_show_all(t->window);
 }
 
-
+/* next to our own program, or anywhere in the path */
 static char *find_pscp(void)
 {
     char *self = g_file_read_link("/proc/self/exe", NULL);
     char *dir = g_path_get_dirname(self ? self : "");
-
+    /* the second name is the one on the release page */
     const char *names[] = { PSCP, PSCP "-linux-amd64" };
     char *path = NULL;
 
@@ -224,7 +225,7 @@ bool rhino_have_pscp(void)
     return path != NULL;
 }
 
-
+/* pscp gets the session, with its password, through a pipe */
 static void run_pscp(GtkFrontend *inst)
 {
     GPtrArray *args = inst->rhino.pscp_args;
@@ -240,7 +241,7 @@ static void run_pscp(GtkFrontend *inst)
     inst->rhino.pscp_args = NULL;
     conf_set_int(conf, CONF_logtype, LGTYP_NONE);
     conf_set_bool(conf, CONF_ssh_no_shell, false);
-    if (*conf_get_str(conf, CONF_sftpconnect))
+    if (*conf_get_str(conf, CONF_sftpconnect))    /* it's another server's */
         conf_set_str(conf, CONF_password, "");
     conf_serialise(BinarySink_UPCAST(data), conf);
     conf_free(conf);
@@ -297,7 +298,7 @@ typedef struct {
     int port;
 } Address;
 
-
+/* "SFTP connect" can say [user@]host[:port] if it's not the same server */
 static Address address(GtkFrontend *inst)
 {
     const char *other = conf_get_str(inst->conf, CONF_sftpconnect);
@@ -327,7 +328,7 @@ static Address address(GtkFrontend *inst)
     return a;
 }
 
-
+/* the options, and the server's side of the copy */
 static GPtrArray *pscp_args(GtkFrontend *inst, const char *path, char **remote)
 {
     GPtrArray *args = g_ptr_array_new_with_free_func(g_free);
@@ -389,7 +390,7 @@ static GSList *choose(GtkFrontend *inst, const char *title,
     return files;
 }
 
-
+/* takes over the list */
 static void send_files(GtkFrontend *inst, GSList *files, const char *dir)
 {
     GPtrArray *args;
@@ -414,7 +415,7 @@ void rhino_send_files(GtkFrontend *inst)
                                 GTK_FILE_CHOOSER_ACTION_OPEN, "Send"), NULL);
 }
 
-
+/* with sftp, pscp takes [ ] in a name as a pattern */
 static char *escape_name(const char *name)
 {
     GString *s = g_string_new(NULL);
@@ -427,7 +428,7 @@ static char *escape_name(const char *name)
     return g_string_free(s, FALSE);
 }
 
-
+/* the file's name is what's selected in the terminal, or was copied */
 void rhino_get_file(GtkFrontend *inst)
 {
     char *name, *path, *remote;
@@ -458,7 +459,7 @@ void rhino_get_file(GtkFrontend *inst)
 }
 
 struct RhinoBrowse {
-    GtkFrontend *inst;
+    GtkFrontend *inst;                 /* NULL if the window has gone */
     bool new_server, password_sent, cancelled;
 };
 
@@ -485,7 +486,8 @@ static void show_done(GObject *bus, GAsyncResult *res, gpointer data)
     g_free(uri);
 }
 
-
+/* ask for a file manager by name, as the default program for folders can
+ * be something else, like a search tool */
 static void show_folder(const char *uri)
 {
     GDBusConnection *bus = g_bus_get_sync(G_BUS_TYPE_SESSION, NULL, NULL);
@@ -503,7 +505,8 @@ static void show_folder(const char *uri)
     }
 }
 
-
+/* it asks this when ssh doesn't know the server's key yet, so there's no
+ * telling who would get the password */
 static void ask_question(GMountOperation *op, const char *message,
                          const char *const *choices, gpointer data)
 {
@@ -517,7 +520,7 @@ static void replied(GMountOperation *op, GMountOperationResult result,
         ((struct RhinoBrowse *)data)->cancelled = true;
 }
 
-
+/* log in with the session's password, if it has one, or let GTK ask */
 static void ask_password(GMountOperation *op, const char *message,
                          const char *user, const char *domain,
                          GAskPasswordFlags flags, gpointer data)
@@ -581,7 +584,8 @@ static void compare_key(void *ctx, char **fingerprints, const char *comment,
         f->found = true;
 }
 
-
+/* the file manager logs in with ssh, which can't read our key files but can
+ * use a key that's in ssh-agent */
 static void share_key(GtkFrontend *inst)
 {
     Filename *file = conf_get_filename(inst->conf, CONF_keyfile);
@@ -609,7 +613,7 @@ static void share_key(GtkFrontend *inst)
     strbuf_free(f.blob);
 }
 
-
+/* WinSCP's job on Windows */
 void rhino_browse_files(GtkFrontend *inst)
 {
     static const char *const schemes[] = {
@@ -627,7 +631,10 @@ void rhino_browse_files(GtkFrontend *inst)
 
     if (inst->rhino.browse)
         return;
-    if (conf_get_int(inst->conf, CONF_proxy_type) != PROXY_NONE && !*other) {
+    if (conf_get_int(inst->conf, CONF_proxy_type) != PROXY_NONE && !*other &&
+        proxy_for_destination(NULL, rhino_host(inst),
+                              conf_get_int(inst->conf, CONF_port),
+                              inst->conf)) {
         rhino_msgbox(inst->window, "The file manager can't use this session's "
                      "proxy. Ctrl+F3 and Ctrl+F4 can.", GTK_MESSAGE_WARNING,
                      GTK_BUTTONS_OK);
@@ -686,7 +693,7 @@ static gboolean no_dir(gpointer data)
     return G_SOURCE_REMOVE;
 }
 
-
+/* returns true if the title was the answer to the command below */
 bool rhino_remote_dir(TermWin *tw, const char *title)
 {
     GtkFrontend *inst = container_of(tw, GtkFrontend, termwin);
@@ -695,7 +702,7 @@ bool rhino_remote_dir(TermWin *tw, const char *title)
     if (!inst->rhino.want_dir || strncmp(title, "__pw:/", 6))
         return false;
     g_source_remove(inst->rhino.drop_source);
-
+    /* scp gives the folder to the server's shell */
     dir = conf_get_int(inst->conf, CONF_winscpprot) ? g_strdup(title + 5) :
         g_shell_quote(title + 5);
     send_files(inst, take_dropped(&inst->rhino), dir);
@@ -715,7 +722,7 @@ static gboolean send_dropped(gpointer data)
         rt->dropped = files;
         rt->want_dir = true;
         rt->drop_source = g_timeout_add_seconds(3, no_dir, inst);
-
+        /* Ctrl+E and Ctrl+U clear what's already on the line */
         if (rt->running)
             rhino_type(inst, "\005\025printf \"\\033]0;__pw:%s\\007\" "
                        "\"`pwd`\"");
@@ -725,7 +732,7 @@ static gboolean send_dropped(gpointer data)
     return G_SOURCE_REMOVE;
 }
 
-
+/* files that are dropped on the terminal go to the server */
 static void dropped(GtkWidget *w, GdkDragContext *context, int x, int y,
                     GtkSelectionData *sel, guint info, guint time,
                     gpointer data)

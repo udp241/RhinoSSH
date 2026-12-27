@@ -2,7 +2,7 @@
 #include <commctrl.h>
 #include <string.h>
 
-
+/* call the real MessageBoxIndirect, not our macro */
 #undef MessageBox
 #undef MessageBoxA
 
@@ -263,7 +263,8 @@ static LPDLGTEMPLATE build_msgbox_template(const char *caption,
 
     RECT trc = { 0, 0, DLG_W - MARGIN * 2 - ICON_SZ - ICON_GAP, 0 };
     DrawTextA(hdc, text, -1, &trc,
-              DT_CALCRECT | DT_WORDBREAK | DT_LEFT | DT_NOPREFIX);
+              DT_CALCRECT | DT_WORDBREAK | DT_EDITCONTROL | DT_LEFT |
+              DT_NOPREFIX);
     int textH = trc.bottom - trc.top;
     int rowH  = (textH > ICON_SZ) ? textH : ICON_SZ;
 
@@ -315,7 +316,8 @@ static LPDLGTEMPLATE build_msgbox_template(const char *caption,
     int textY = MARGIN + (rowH - textH) / 2;
     p = ALIGN4(p);
     item = (DLGITEMTEMPLATE *)p;
-    item->style = WS_CHILD | WS_VISIBLE | SS_LEFT | SS_NOPREFIX;
+    item->style = WS_CHILD | WS_VISIBLE | SS_LEFT | SS_NOPREFIX |
+                  SS_EDITCONTROL;
     item->dwExtendedStyle = 0;
     item->x  = MARGIN + ICON_SZ + ICON_GAP;
     item->y  = (WORD)textY;
