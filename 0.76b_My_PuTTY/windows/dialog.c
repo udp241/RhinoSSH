@@ -1376,8 +1376,13 @@ static INT_PTR CALLBACK HostKeyMoreInfoProc(HWND hwnd, UINT msg,
                            ctx->fingerprints[SSH_FPTYPE_MD5]);
 
         SetDlgItemText(hwnd, IDA_TEXT, ctx->keydisp);
+        rhinossh_apply_dark_dialog(hwnd);
         return 1;
       }
+      case WM_CTLCOLORDLG:
+      case WM_CTLCOLORSTATIC:
+      case WM_CTLCOLOREDIT:
+        return (INT_PTR)rhinossh_dark_ctlcolor((HDC)wParam, (HWND)lParam, msg);
       case WM_COMMAND:
         switch (LOWORD(wParam)) {
           case IDOK:
@@ -1446,8 +1451,12 @@ static INT_PTR CALLBACK HostKeyDialogProc(HWND hwnd, UINT msg,
 #ifdef MOD_PERSO
 	    SaveRegistryKey() ;
 #endif
+        rhinossh_apply_dark_dialog(hwnd);
 	    return 1;
       }
+      case WM_CTLCOLORDLG:
+      case WM_CTLCOLOREDIT:
+        return (INT_PTR)rhinossh_dark_ctlcolor((HDC)wParam, (HWND)lParam, msg);
       case WM_CTLCOLORSTATIC: {
         HDC hdc = (HDC)wParam;
         HWND control = (HWND)lParam;
@@ -1464,9 +1473,10 @@ static INT_PTR CALLBACK HostKeyDialogProc(HWND hwnd, UINT msg,
                 if (bold_font)
                     SelectObject(hdc, bold_font);
             }
-            return (INT_PTR)GetSysColorBrush(COLOR_BTNFACE);
+            if (!rhinossh_is_dark_mode())
+                return (INT_PTR)GetSysColorBrush(COLOR_BTNFACE);
         }
-        return 0;
+        return (INT_PTR)rhinossh_dark_ctlcolor(hdc, control, msg);
       }
       case WM_COMMAND:
         switch (LOWORD(wParam)) {

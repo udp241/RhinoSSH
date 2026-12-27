@@ -43,7 +43,7 @@ int GetPuttyFlag(void) { return PuttyFlag ; }
 void SetPuttyFlag( const int flag ) { PuttyFlag = flag ; }
 
 // Flag permettant de sauvegarder automatique les cles SSH des serveurs
-static int AutoStoreSSHKeyFlag = 1 ;
+static int AutoStoreSSHKeyFlag = 0 ;
 int GetAutoStoreSSHKeyFlag(void) { return AutoStoreSSHKeyFlag ; }
 void SetAutoStoreSSHKeyFlag( const int flag ) { AutoStoreSSHKeyFlag = flag ; }
 
