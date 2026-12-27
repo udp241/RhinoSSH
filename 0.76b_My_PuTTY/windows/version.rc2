@@ -63,7 +63,7 @@ BEGIN
 	    VALUE "FileVersion",	TEXTVER
 #endif
 #if (defined MOD_PERSO) && (!defined FLJ)
-		VALUE "ProductVersion",	TEXTVER " - Rhino v1.0 by @rhino241"
+		VALUE "ProductVersion",	TEXTVER " - Rhino v1.1 by @rhino241"
 #else
 	    VALUE "ProductVersion",	TEXTVER
 #endif

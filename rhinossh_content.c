@@ -391,7 +391,7 @@ static void paint_footer(HDC hdc, int w, int h)
     DrawTextA(hdc, status, -1, &lc,
               DT_LEFT | DT_VCENTER | DT_SINGLELINE);
     RECT rcr = rc; rcr.right -= 16;
-    DrawTextA(hdc, "v0.83  -  Build 26100", -1, &rcr,
+    DrawTextA(hdc, "v1.1  -  Build 26100", -1, &rcr,
               DT_RIGHT | DT_VCENTER | DT_SINGLELINE);
     if (of) SelectObject(hdc, of);
 }

@@ -280,7 +280,7 @@ static INT_PTR CALLBACK AboutProc(HWND hwnd, UINT msg,
 		CreateFileAssoc() ;
 #endif
 		
-		sprintf( buffer, "Rhino v1.0 by @rhino241 - %s", BuildVersionTime ) ;
+		sprintf( buffer, "Rhino v1.1 by @rhino241 - %s", BuildVersionTime ) ;
 		SetDlgItemText(hwnd,IDA_VERSION,buffer);
         
 		str = dupprintf("About %s", appname);
@@ -952,7 +952,7 @@ static INT_PTR CALLBACK GenericMainDlgProc(HWND hwnd, UINT msg,
             rhinossh_apply_dark_dialog(hwnd);
 
             /* Override PuTTY's window title */
-            SetWindowTextA(hwnd, "RhinoSSH 0.83 - Sessions");
+            SetWindowTextA(hwnd, "RhinoSSH 1.1 - Sessions");
         }
 
         ShowWindow(hwnd, SW_SHOWNORMAL);

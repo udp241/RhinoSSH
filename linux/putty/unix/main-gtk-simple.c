@@ -285,7 +285,8 @@ static void help(FILE *fp) {
 
 static void version(FILE *fp) {
     char *buildinfo_text = buildinfo("\n");
-    if (fprintf(fp, "%s: %s\n%s\n", appname, ver, buildinfo_text) < 0 ||
+    if (fprintf(fp, "%s " RHINO_VERSION ", built on PuTTY %s\n%s\n", appname, ver,
+                buildinfo_text) < 0 ||
         fflush(fp) < 0) {
         perror("output error");
         exit(1);

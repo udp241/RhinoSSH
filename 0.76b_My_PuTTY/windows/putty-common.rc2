@@ -26,7 +26,7 @@ BEGIN
     PUSHBUTTON "Visit &Web Site", IDA_WEB, 140, 118, 70, 14
     EDITTEXT IDA_TEXT, 10, 6, 250, 110, ES_READONLY | ES_MULTILINE | ES_CENTER, WS_EX_STATICEDGE
 #if (defined MOD_PERSO) && (!defined FLJ)
-	CTEXT "Rhino v1.0 by @rhino241", IDA_TEXT2, 10, 26, 194, 16
+	CTEXT "Rhino v1.1 by @rhino241", IDA_TEXT2, 10, 26, 194, 16
 #endif
 #if (defined MOD_PERSO) && (defined FLJ)
 	CTEXT "PuTTY", IDA_TEXT2, 10, 26, 194, 16
@@ -217,8 +217,8 @@ FONT 8, "MS Shell Dlg", 0, 0, 0x0
 BEGIN
     ICON            IDI_MAINICON_0,IDC_STATIC,7,7,30,20
     LTEXT           "",IDA_VERSION,45,7,198,8
-    LTEXT           "Rhino v1.0",IDC_STATIC,45,19,78,8
-    LTEXT           "Rhino v1.0 by @rhino241",
+    LTEXT           "Rhino v1.1",IDC_STATIC,45,19,78,8
+    LTEXT           "Rhino v1.1 by @rhino241",
                     IDC_WEBPAGE,45,31,145,8
     LTEXT           "Contact:",IDC_STATIC,45,43,46,8
     LTEXT           "@rhino241",IDC_EMAIL,77,43,83,8

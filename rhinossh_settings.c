@@ -1631,7 +1631,7 @@ void rhinossh_settings_switch_view(int view)
 
     if (g_dialog) {
         char title[128];
-        snprintf(title, sizeof(title), "RhinoSSH 0.83 - %s",
+        snprintf(title, sizeof(title), "RhinoSSH 1.1 - %s",
                  g_views[view].title);
         SetWindowTextA(g_dialog, title);
     }

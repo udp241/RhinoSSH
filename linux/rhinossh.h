@@ -11,7 +11,7 @@
 #define RGB(r, g, b) "rgb(" #r "," #g "," #b ")"
 #include "../rhinossh_theme.h"
 
-#define RHINO_VERSION "0.83"
+#define RHINO_VERSION "1.1"
 #define RHINO_HOME    "https://github.com/udp241/RhinoSSH"
 
 enum {
