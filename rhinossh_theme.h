@@ -1,7 +1,9 @@
 #ifndef RHINOSSH_THEME_H
 #define RHINOSSH_THEME_H
 
+#ifdef _WIN32
 #include <windows.h>
+#endif
 
 
 #define RHINO_BG_DEEP       RGB( 13,  17,  23)

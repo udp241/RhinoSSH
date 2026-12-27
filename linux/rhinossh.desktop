@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=RhinoSSH
+Comment=SSH and telnet client
+Exec=rhinossh
+Icon=rhinossh
+Terminal=false
+Categories=Network;RemoteAccess;
+StartupWMClass=rhinossh

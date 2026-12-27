@@ -16,6 +16,7 @@
 [Dd]ebug/
 [Rr]elease/
 *_output/
+linux/build/
 
 # editor / OS
 .vs/

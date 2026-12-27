@@ -2,7 +2,7 @@
 
 # RhinoSSH
 
-**A fast, portable Windows SSH & telnet client.**
+**A fast, portable SSH & telnet client for Windows and Linux.**
 A security-patched fork of [KiTTY](https://www.9bis.com/kitty/) (itself a fork of [PuTTY](https://www.chiark.greenend.org.uk/~sgtatham/putty/)), rebranded and tuned.
 
 [Discord](https://discord.gg/icmp) · [Telegram](https://t.me/ncahq)
@@ -31,6 +31,23 @@ RhinoSSH's own changes are focused on security fixes and branding rather than re
 ## Build
 
 RhinoSSH builds with the KiTTY / PuTTY Windows toolchain (Visual Studio or MinGW). The source layout and build scripts match KiTTY's, so the upstream [build notes](https://github.com/cyd01/KiTTY) apply. In short, open the project under `0.76b_My_PuTTY/` or run the provided makefiles with your Windows C toolchain; the result is a single `RhinoSSH.exe`.
+
+### Linux
+
+The `linux` folder has a GTK 3 version with the same dark theme, sidebar and settings. It uses PuTTY 0.85's own Unix code, which is included in `linux/putty`.
+
+```
+sudo apt install build-essential cmake pkg-config libgtk-3-dev
+cd linux
+make
+./build/rhinossh
+```
+
+`sudo make install` adds it to the applications menu. Sessions are saved in `~/.config/RhinoSSH`.
+
+ZModem needs the `lrzsz` package and ADB needs `adb` running. Private keys have to be `.ppk` files, and `puttygen` from `putty-tools` converts other ones.
+
+Not on Linux: sending files with WinSCP or pscp, roll-up, RuTTY scripting, user command menus and the built-in key agent (it uses `ssh-agent`). Transparency only works if your desktop has compositing turned on.
 
 ## Credits
 
