@@ -48,6 +48,7 @@
 
 #include "../../rhinossh_darkmode.h"
 #include "../../rhinossh_clipring.h"
+#include "../../rhinossh_logins.h"
 
 #define IDM_CLIPHISTORY 0x01C0
 
@@ -647,6 +648,35 @@ Terminal* GetTerminal() { return term ; }
 void do_eventlog( const char * st ) { lp_eventlog(&wgs.logpolicy,st); }
 #endif
 			  
+#ifdef MOD_PERSO
+static bool got_output = false, use_host_alias = false;
+
+static const char *current_host(void)
+{
+    const char *alt = conf_get_str(conf, CONF_host_alt);
+    return use_host_alias && *alt ? alt : conf_dest(conf);
+}
+
+/* if the host never answers, have one go at the host alias */
+static bool try_host_alias(const char *msg)
+{
+    if (got_output || use_host_alias || !*conf_get_str(conf, CONF_host_alt) ||
+        conf_get_int(conf, CONF_protocol) == PROT_SERIAL)
+        return false;
+    use_host_alias = true;
+    lp_eventlog(&wgs.logpolicy, msg);
+    lp_eventlog(&wgs.logpolicy, "Trying the host alias instead");
+    return true;
+}
+
+static void restart_session(void *ctx)
+{
+    PostMessage(wgs.term_hwnd, WM_COMMAND, IDM_RESTART, 0);
+}
+#else
+#define current_host() conf_dest(conf)
+#endif
+
 static void start_backend(void)
 {
     const struct BackendVtable *vt;
@@ -668,16 +698,23 @@ static void start_backend(void)
 
     seat_set_trust_status(&wgs.seat, true);
     error = backend_init(vt, &wgs.seat, &backend, logctx, conf,
-                         conf_get_str(conf, CONF_host),
+                         current_host(),
                          conf_get_int(conf, CONF_port),
                          &realhost,
                          conf_get_bool(conf, CONF_tcp_nodelay),
                          conf_get_bool(conf, CONF_tcp_keepalives));
     if (error) {
+#ifdef MOD_PERSO
+	if (try_host_alias(error)) {
+	    sfree(error);
+	    start_backend();
+	    return;
+	}
+#endif
 #ifdef MOD_RECONNECT
 	char *str = dupprintf("%s Error", appname);
         char *msg = dupprintf("Unable to open connection to\n%s\n%s",
-                              conf_dest(conf), error);
+                              current_host(), error);
         sfree(error);
 	if( GetAutoreconnectFlag() && conf_get_int(conf,CONF_failure_reconnect) && is_backend_first_connected ) {
 	    lp_eventlog(&wgs.logpolicy, msg) ; 
@@ -1407,6 +1444,10 @@ int WINAPI WinMain(HINSTANCE inst, HINSTANCE prev, LPSTR cmdline, int show)
 		} else if( !strcmp(p, "-convert1reg") ) {
 			i++ ;
 			return Convert1Reg(argv[i]) ;
+#ifndef MOD_NOPASSWORD
+		} else if( !strcmp(p, "-export-logins") && (i+1 < argc) ) {
+			return rhinossh_export_logins(argv[i+1]) ;
+#endif
 		} else if( !strcmp(p, "-title") ) {
 			i++ ;
 			conf_set_str( conf, CONF_wintitle, argv[i] );
@@ -2383,6 +2424,14 @@ static void wintw_set_focus_reporting_mode(TermWin *tw, bool activate)
  */
 static void win_seat_connection_fatal(Seat *seat, const char *msg)
 {
+#ifdef MOD_PERSO
+    if (try_host_alias(msg)) {
+	queue_toplevel_callback(close_session, NULL);
+	queue_toplevel_callback(restart_session, NULL);
+	session_closed = true;
+	return;
+    }
+#endif
 #ifdef MOD_RECONNECT
 	if( GetAutoreconnectFlag() && is_backend_first_connected ) {
 		SetConnBreakIcon(wgs.term_hwnd) ;
@@ -4074,7 +4123,7 @@ free(cmd);
 		term_pwron(term, false);
 #ifdef MOD_PERSO
 #ifdef MOD_PORTKNOCKING
-		ManagePortKnocking(conf_get_str(conf,CONF_host),conf_get_str(conf,CONF_portknockingoptions));
+		ManagePortKnocking(current_host(),conf_get_str(conf,CONF_portknockingoptions));
 #endif
 #ifdef MOD_RECONNECT
 		SetNewIcon( hwnd, conf_get_filename(conf,CONF_iconefile)->path, 0, SI_INIT ) ;
@@ -9129,6 +9178,7 @@ static void flip_full_screen()
 #ifdef MOD_RUTTY
 size_t win_seat_output_local(Seat *seat, bool is_stderr, const void *data, size_t len)
 {
+	got_output = true ;
 	int res = term_data(term, is_stderr, data, len) ;
 	if( (!GetPuttyFlag()) && (ScriptFileContent!=NULL) ) ManageInitScript( data, len ) ;
 	return res ;
@@ -9137,6 +9187,7 @@ size_t win_seat_output_local(Seat *seat, bool is_stderr, const void *data, size_
 static size_t win_seat_output(Seat *seat, bool is_stderr, const void *data, size_t len)
 {
 	if( (!GetPuttyFlag()) && (GetRuttyFlag()) ) script_remote(&scriptdata, data, len);
+	got_output = true ;
 	int res = term_data(term, is_stderr, data, len) ;
 	if( (!GetPuttyFlag()) && (ScriptFileContent!=NULL) ) ManageInitScript( data, len ) ;
 	return res ;
@@ -9145,6 +9196,7 @@ static size_t win_seat_output(Seat *seat, bool is_stderr, const void *data, size
 /*   Version avec MOD_PERSO seule sans MOD_RUTTY */
 static size_t win_seat_output(Seat *seat, bool is_stderr, const void *data, size_t len)
 {
+	got_output = true ;
 	int res = term_data(term, is_stderr, data, len) ;
 	if( (!GetPuttyFlag()) && (ScriptFileContent!=NULL) ) ManageInitScript( data, len ) ;
 	return res ;

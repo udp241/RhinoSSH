@@ -2,6 +2,12 @@
 *.o
 *.obj
 *.a
+!/base64/base64.a
+!/bcrypt/bcrypt.a
+!/jpeg/libjpeg.a
+!/md5/MD5check.a
+!/mini/mini.a
+!/regex/libregex.a
 *.lib
 *.exe
 *.dll

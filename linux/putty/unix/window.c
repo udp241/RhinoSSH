@@ -5060,7 +5060,7 @@ static void connect_backend(GtkFrontend *inst)
     seat_set_trust_status(&inst->seat, true);
     error = backend_init(vt, &inst->seat, &inst->backend,
                          inst->logctx, inst->conf,
-                         conf_get_str(inst->conf, CONF_host),
+                         rhino_host(inst),
                          conf_get_int(inst->conf, CONF_port),
                          &realhost,
                          conf_get_bool(inst->conf, CONF_tcp_nodelay),

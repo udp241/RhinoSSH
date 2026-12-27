@@ -276,6 +276,7 @@ static void help(FILE *fp) {
 "  -nethack                  Map numeric keypad to hjklyubn direction keys\n"
 "  -xrm RESOURCE-STRING      Set an X resource\n"
 "  -e COMMAND [ARGS...]      Execute command (consumes all remaining args)\n"
+"  --import-logins FILE      Add the logins from rhinossh.exe -export-logins\n"
          ) < 0 || fflush(fp) < 0) {
         perror("output error");
         exit(1);
@@ -531,6 +532,12 @@ bool do_cmdline(int argc, char **argv, bool do_everything, Conf *conf)
 
         } else if (!strcmp(p, "-pgpfp")) {
             pgp_fingerprints();
+            exit(0);
+
+        } else if (!strcmp(p, "-import-logins") ||
+                   !strcmp(p, "--import-logins")) {
+            EXPECTS_ARG;
+            rhino_import_logins(val);
             exit(0);
 
         } else if (has_ca_config_box &&

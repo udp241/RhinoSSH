@@ -27,6 +27,7 @@ int GetHyperlinkFlag(void) ;
 int GetCursorType() ;
 void SetCursorType( const int ct ) ;
 extern HWND MainHwnd ;
+int rhinossh_msgbox(HWND hWnd, LPCSTR lpText, LPCSTR lpCaption, UINT uType);
 int ManageLocalCmd( HWND hwnd, const char * cmd ) ;
 #endif
 #ifdef MOD_HYPERLINK
@@ -3914,6 +3915,13 @@ static void do_osc(Terminal *term)
               }
 
               if (b64len <= 0) {
+                  break;
+              }
+
+              if (conf_get_bool(term->conf, CONF_osc52_warn_before_cliboard_sync) &&
+                  rhinossh_msgbox(MainHwnd, "The server wants to put text in your "
+                                  "clipboard. Allow it?", appname,
+                                  MB_YESNO | MB_ICONQUESTION) != IDYES) {
                   break;
               }
 

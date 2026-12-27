@@ -118,7 +118,8 @@ static SettingsView g_views[RHINO_SETTINGS_COUNT] = {
             }},
             { "RESIZE MODE", 1, {
                 { "Mode", ST_CHOICE, CONF_resize_action, 4,
-                  {"Change terminal","Change font","Disabled","Forbid"}, {0,1,2,3},
+                  {"Change terminal","Change font","Font when maximized","Forbid"},
+                  {RESIZE_TERM,RESIZE_FONT,RESIZE_EITHER,RESIZE_DISABLED},
                   "What happens when you drag the window to resize" },
             }},
             { "COLOURS", 4, {
@@ -201,11 +202,11 @@ static SettingsView g_views[RHINO_SETTINGS_COUNT] = {
                 { "Flush frequently",  ST_TOGGLE, CONF_logflush,    .desc="Write to disk as you go (safer on crash, slower)" },
                 { "Include header",    ST_TOGGLE, CONF_logheader,   .desc="Add a timestamp banner at the top of each log" },
                 { "Omit passwords",    ST_TOGGLE, CONF_logomitpass, .desc="Scrub anything that looks like a password" },
-                { "Omit session data", ST_TOGGLE, CONF_logomitdata, .desc="Log only your input, not what the server sent back" },
+                { "Omit session data", ST_TOGGLE, CONF_logomitdata, .desc="Leave the terminal data out of SSH packet logs" },
             }},
             { "IF FILE EXISTS", 1, {
                 { "Action", ST_CHOICE, CONF_logxfovr, 3,
-                  {"Overwrite","Append","Ask"}, {0,1,2},
+                  {"Overwrite","Append","Ask"}, {LGXF_OVR,LGXF_APN,LGXF_ASK},
                   "What to do when the log file is already there" },
             }},
         }
@@ -282,13 +283,13 @@ static SettingsView g_views[RHINO_SETTINGS_COUNT] = {
         3,
         {
             { "TRANSPARENCY", 1, {
-                { "Transparency (0-255)", ST_INT, CONF_transparencynumber, .desc="0 = invisible, 255 = solid" },
+                { "Transparency (0-255)", ST_INT, CONF_transparencynumber, .desc="0 = solid, 255 = invisible" },
             }},
             { "BACKGROUND", 5, {
                 { "Type", ST_CHOICE, CONF_bg_type, 3,
                   {"Solid","Wallpaper","Image"}, {0,1,2},
                   "Where the background comes from" },
-                { "Opacity (0-255)",  ST_INT,  CONF_bg_opacity,           .desc="How solid the background is (0 = see-through, 255 = opaque)" },
+                { "Opacity (0-100)",  ST_INT,  CONF_bg_opacity,           .desc="How solid the background colour is over the picture (100 = no picture)" },
                 { "Image file",       ST_FILE, CONF_bg_image_filename,    .desc="Path to the background image" },
                 { "Image style", ST_CHOICE, CONF_bg_image_style, 6,
                   {"Tile","Center","Stretch","Abs","Blank","Stretch+"},
@@ -365,8 +366,8 @@ static SettingsView g_views[RHINO_SETTINGS_COUNT] = {
                 { "Anti-idle",     ST_STR, CONF_antiidle,        .desc="Send this text periodically to stop timeouts" },
             }},
             { "LOGIN SCRIPT", 2, {
-                { "Script file",    ST_FILE, CONF_scriptfile,        .desc="A script to run at login" },
-                { "Script content", ST_STR,  CONF_scriptfilecontent, .desc="Or type the script right here (runs at connect)" },
+                { "Script file",    ST_FILE, CONF_scriptfile,        .desc="Pairs of lines: text to wait for, then what to type" },
+                { "Script content", ST_STR,  CONF_scriptfilecontent, .desc="Or type the script right here, with \\n between lines" },
             }},
             { "AUTO-RECONNECT (MOD_RECONNECT)", 2, {
                 { "On wakeup (secs)",  ST_INT, CONF_wakeup_reconnect,  .desc="Seconds after PC wake-up to reconnect (0 = off)" },
@@ -402,7 +403,7 @@ static SettingsView g_views[RHINO_SETTINGS_COUNT] = {
             { "PORT KNOCKING", 1, {
                 { "Sequence", ST_STR, CONF_portknockingoptions, .desc="Knock sequence: 'host:port:proto,host:port:proto,...' before connect" },
             }},
-            { "ZMODEM", 5, {
+            { "ZMODEM (START WITH -zmodem)", 5, {
                 { "Receive command", ST_FILE, CONF_rzcommand,   .desc="Path to rz.exe (receives files via ZModem)" },
                 { "Receive options", ST_STR,  CONF_rzoptions,   .desc="Arguments passed to rz" },
                 { "Send command",    ST_FILE, CONF_szcommand,   .desc="Path to sz.exe (sends files via ZModem)" },
@@ -637,9 +638,11 @@ static void save_edit_values(int view_idx)
                     continue;
                 }
 #endif
-                char buf[512];
-                GetWindowTextA(si->edit_hwnd, buf, sizeof(buf));
+                int len = GetWindowTextLengthA(si->edit_hwnd) + 1;
+                char *buf = snewn(len, char);
+                GetWindowTextA(si->edit_hwnd, buf, len);
                 write_conf_str(si->conf_key, buf);
+                sfree(buf);
             } else if (si->type == ST_FILE) {
                 char buf[512];
                 GetWindowTextA(si->edit_hwnd, buf, sizeof(buf));
@@ -1231,10 +1234,11 @@ static void handle_browse(int view_idx, WORD btn_id)
     if (!si->edit_hwnd) return;
 
     if (si->type == ST_FILE) {
-        const char *filter;
+        BOOL log = si->conf_key == CONF_logfilename;
+        const char *filter = "All Files (*.*)\0*.*\0";
         if (si->conf_key == CONF_keyfile)
             filter = "PuTTY Private Key (*.ppk)\0*.ppk\0All Files (*.*)\0*.*\0";
-        else
+        else if (log)
             filter = "Log Files (*.log)\0*.log\0All Files (*.*)\0*.*\0";
 
         char path[512];
@@ -1248,11 +1252,10 @@ static void handle_browse(int view_idx, WORD btn_id)
         ofn.lpstrFile    = path;
         ofn.nMaxFile     = sizeof(path);
         ofn.Flags        = OFN_EXPLORER | OFN_NOCHANGEDIR;
-        if (si->conf_key == CONF_keyfile)
+        if (!log)
             ofn.Flags |= OFN_FILEMUSTEXIST;
 
-        BOOL ok = (si->conf_key == CONF_keyfile)
-                  ? GetOpenFileNameA(&ofn) : GetSaveFileNameA(&ofn);
+        BOOL ok = log ? GetSaveFileNameA(&ofn) : GetOpenFileNameA(&ofn);
         if (ok) {
             SetWindowTextA(si->edit_hwnd, path);
             Filename *fn = filename_from_str(path);

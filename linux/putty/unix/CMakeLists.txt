@@ -64,6 +64,7 @@ add_executable(rhinossh
   ${RHINO}/rhinossh_clipring.c
   ${RHINO}/rhinossh_content.c
   ${RHINO}/rhinossh_crypt.c
+  ${RHINO}/rhinossh_import.c
   ${RHINO}/rhinossh_msgbox.c
   ${RHINO}/rhinossh_settings.c
   ${RHINO}/rhinossh_sidebar.c
@@ -71,6 +72,7 @@ add_executable(rhinossh
   ${RHINO}/rhinossh_theme.c
   ${RHINO}/rhinossh_urls.c
   ${RHINO}/rhinossh_zmodem.c
+  ${RHINO}/../rhinossh_logins.c
   ${GENERATED_SOURCES_DIR}/rhinossh_res.c
   ${CMAKE_SOURCE_DIR}/stubs/no-console.c)
 be_list(rhinossh RhinoSSH SSH SERIAL OTHERBACKENDS)

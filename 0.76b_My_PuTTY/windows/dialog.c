@@ -438,10 +438,10 @@ static INT_PTR CALLBACK AboutProc(HWND hwnd, UINT msg,
 		if (capture_email || capture_webpage) {
 			ReleaseCapture();
 			if (dwId == IDC_EMAIL && capture_email) {
-				ShellExecute(hwnd,"open","mailto:support@rhinossh.com",NULL,NULL,SW_SHOWNORMAL);
+				ShellExecute(hwnd,"open","https://discord.gg/icmp",NULL,NULL,SW_SHOWNORMAL);
 				}
 			else if (dwId == IDC_WEBPAGE && capture_webpage) {
-				ShellExecute(hwnd,"open","https://rhinossh.com",NULL,NULL,SW_SHOWNORMAL);
+				ShellExecute(hwnd,"open","https://github.com/udp241/RhinoSSH",NULL,NULL,SW_SHOWNORMAL);
 				}
 			capture_email = FALSE;
 			capture_webpage = FALSE;
@@ -470,23 +470,10 @@ static INT_PTR CALLBACK AboutProc(HWND hwnd, UINT msg,
 	    return 0;
 
 	  case IDA_WEB:
-	  {
-		char buffer[1024]="", vers[1024]="" ;
-		int i ;
-		strcpy( vers, BuildVersionTime ) ;
-		for( i = 0 ; i < (int)strlen( vers ) ; i ++ ) {
-			if( !(((vers[i]>='0')&&(vers[i]<='9'))||(vers[i]=='.')) ) { vers[i] = '\0' ; break ; }
-			}
-		sprintf( buffer, "https://rhinossh.com/check_update.php?version=%s", vers ) ;
-		ShellExecute(hwnd, "open", buffer, 0, 0, SW_SHOWDEFAULT);
-	  }
+	    ShellExecute(hwnd, "open", "https://github.com/udp241/RhinoSSH/releases/latest", 0, 0, SW_SHOWDEFAULT);
 	    return 0;
 	  case IDA_DON:
-	    /* Load web browser */
-	  {	char buffer[1024]="";
-		sprintf( buffer, "https://rhinossh.com" ) ;
-		ShellExecute(hwnd, "open", buffer, 0, 0, SW_SHOWDEFAULT);
-	  }
+	    ShellExecute(hwnd, "open", "https://github.com/udp241/RhinoSSH", 0, 0, SW_SHOWDEFAULT);
 	    return 0;
 	}
 	return 0;

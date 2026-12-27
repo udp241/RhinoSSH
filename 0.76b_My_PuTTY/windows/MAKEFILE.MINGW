@@ -434,7 +434,8 @@ putty.exe: agentf.o aqsync.o be_all_s.o be_misc.o callback.o cmdline.o \
 		kitty_store.o kitty_tools.o kitty_win.o \
 		urlhack.o pageant_integrated.o winpageant_integrated.o winputtygen_integrated.o winpzmodem.o \
 		import.o rsag.o cryptodsa.o prime.o ecdsa.o bcrypt.o pockle.o primecandidate.o millerrabin.o mpunsafe.o \
-		void.o msvcrt_compat.o rhinossh_darkmode.o rhinossh_clipring.o rhinossh_modernui.o rhinossh_sidebar.o rhinossh_content.o rhinossh_msgbox.o rhinossh_settings.o $(UTF8MOUSE_OBJS)
+		void.o msvcrt_compat.o rhinossh_darkmode.o rhinossh_clipring.o rhinossh_modernui.o rhinossh_sidebar.o rhinossh_content.o rhinossh_msgbox.o rhinossh_settings.o rhinossh_logins.o rhinossh_export.o $(UTF8MOUSE_OBJS) \
+		../../blocnote/notepad.a
 	$(CC) -mwindows $(LDFLAGS) -o $@ -Wl,-Map,putty.map agentf.o \
 		aqsync.o be_all_s.o be_misc.o callback.o cmdline.o conf.o \
 		config.o cproxy.o dialog.o ecc-arithmetic.o errsock.o ldisc.o logging.o \
@@ -465,7 +466,7 @@ putty.exe: agentf.o aqsync.o be_all_s.o be_misc.o callback.o cmdline.o \
 		kitty_store.o kitty_tools.o kitty_win.o \
 		urlhack.o pageant_integrated.o winpageant_integrated.o winputtygen_integrated.o winpzmodem.o \
 		import.o rsag.o cryptodsa.o prime.o ecdsa.o bcrypt.o pockle.o primecandidate.o millerrabin.o mpunsafe.o \
-		void.o msvcrt_compat.o rhinossh_darkmode.o rhinossh_clipring.o rhinossh_modernui.o rhinossh_sidebar.o rhinossh_content.o rhinossh_msgbox.o rhinossh_settings.o $(UTF8MOUSE_OBJS) \
+		void.o msvcrt_compat.o rhinossh_darkmode.o rhinossh_clipring.o rhinossh_modernui.o rhinossh_sidebar.o rhinossh_content.o rhinossh_msgbox.o rhinossh_settings.o rhinossh_logins.o rhinossh_export.o $(UTF8MOUSE_OBJS) \
 		../../base64/base64.a ../../bcrypt/bcrypt.a ../../blocnote/notepad.a ../../jpeg/libjpeg.a \
 		../../md5/MD5check.a ../../mini/mini.a ../../regex/libregex.a \
 		-ladvapi32 -lcomdlg32 -lgdi32 -limm32 -lpsapi -lole32 -lshell32 \
@@ -2228,6 +2229,16 @@ rhinossh_settings.o: ../../rhinossh_settings.c ../../rhinossh_settings.h ../../r
 
 rhinossh_msgbox.o: ../../rhinossh_msgbox.c ../../rhinossh_msgbox.h ../../rhinossh_darkmode.h ../../rhinossh_theme.h
 	$(CC) $(CFLAGS) -c ../../rhinossh_msgbox.c
+
+rhinossh_logins.o: ../../rhinossh_logins.c ../../rhinossh_logins.h
+	$(CC) $(CFLAGS) -c ../../rhinossh_logins.c
+
+rhinossh_export.o: ../../rhinossh_export.c ../../rhinossh_logins.h ../../rhinossh_darkmode.h ../../rhinossh_theme.h
+	$(CC) $(CFLAGS) -c ../../rhinossh_export.c
+
+../../blocnote/notepad.a: ../../blocnote/notepad.c ../../blocnote/notepad_putty.c ../../blocnote/notepad.h
+	$(CC) $(CFLAGS) -DNOMAIN -o ../../blocnote/notepad.o -c ../../blocnote/notepad.c
+	$(TOOLPATH)ar rcs $@ ../../blocnote/notepad.o
 
 kitty_dll.res.o: ../../kitty_dll.rc
 	windres ../../kitty_dll.rc kitty_dll.res.o

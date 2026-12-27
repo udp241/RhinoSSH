@@ -4378,9 +4378,11 @@ void ReadInitScript( const char * filename ) {
 			strcpy( name, filename ) ;
 		}
 	if( name == NULL ) {
-		if( strlen(conf_get_str(conf,CONF_scriptfilecontent)) >0 ) {
-			name = (char*) malloc( strlen( conf_get_str(conf,CONF_scriptfilecontent) ) + 1 ) ;
-			strcpy( name, conf_get_str(conf,CONF_scriptfilecontent) ) ;
+		const char * script = conf_get_filename(conf,CONF_scriptfile)->path ;
+		if( !existfile( script ) ) script = conf_get_str(conf,CONF_scriptfilecontent) ;
+		if( strlen( script ) >0 ) {
+			name = (char*) malloc( strlen( script ) + 1 ) ;
+			strcpy( name, script ) ;
 		}
 	}
 	if( name != NULL ) {
@@ -4391,11 +4393,10 @@ void ReadInitScript( const char * filename ) {
 				if( ScriptFileContent!= NULL ) free( ScriptFileContent ) ;
 				l = 0 ;
 
-				ScriptFileContent = (char*) malloc( filesize(name)+10 ) ;
-				ScriptFileContent[0] = '\0' ;
+				ScriptFileContent = (char*) calloc( filesize(name)+10, 1 ) ;
 				pst=ScriptFileContent ;
 				while( fgets( buffer, 1024, fp ) != NULL ) {
-					while( (buffer[strlen(buffer)-1]=='\n')||(buffer[strlen(buffer)-1]=='\r') ) buffer[strlen(buffer)-1]='\0' ;
+					buffer[strcspn(buffer,"\r\n")]='\0' ;
 					if( strlen( buffer ) > 0 ) {
 						strcpy( pst, buffer ) ;
 						pst = pst + strlen( pst ) + 1 ;
@@ -4409,15 +4410,22 @@ void ReadInitScript( const char * filename ) {
 				if( IniFileFlag==SAVEMODE_REG ) {
 					//WriteParameter( INIT_SECTION, "KiCrSt", buffer ) ;
 				}
-				conf_set_str(conf, CONF_scriptfilecontent, buffer );
+				if( filename!=NULL ) conf_set_str(conf, CONF_scriptfilecontent, buffer );
 			}
 			if( buffer!=NULL ) { free(buffer); buffer=NULL; }
+		} else if( strstr( name, "\\n" ) != NULL ) {	// typed in the settings
+			if( ScriptFileContent!= NULL ) free( ScriptFileContent ) ;
+			pst = ScriptFileContent = (char*) calloc( strlen(name)+10, 1 ) ;
+			for( l=0 ; name[l]!='\0' ; l++ ) {
+				if( (name[l]=='\\') && (name[l+1]=='n') ) { pst++ ; l++ ; }
+				else *pst++ = name[l] ;
+			}
 		} else {
 			if( (buffer=(char*)malloc(strlen(name)+1))!=NULL ) {
 				strcpy( buffer, name ) ;
 				l = decryptstring( GetCryptSaltFlag(), buffer, MASTER_PASSWORD ) ;
 				if( ScriptFileContent!= NULL ) free( ScriptFileContent ) ;
-				ScriptFileContent = (char*) malloc( l + 1 ) ;
+				ScriptFileContent = (char*) calloc( l+10, 1 ) ;
 				memcpy( ScriptFileContent, buffer, l ) ;
 				free(buffer);buffer=NULL;
 			}

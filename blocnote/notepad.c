@@ -356,7 +356,7 @@ LRESULT CALLBACK Notepad_WndProc(HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM lPa
 					break ;
 
 				//Fonction MAIL
-				case NOTEPAD_IDM_MAIL: ShellExecute(hEdit, NULL, "mailto:support@rhinossh.com", NULL, NULL, 0);
+				case NOTEPAD_IDM_MAIL: ShellExecute(hEdit, NULL, "https://discord.gg/icmp", NULL, NULL, 0);
 					break ;
 
 				//Fonction SETFONT

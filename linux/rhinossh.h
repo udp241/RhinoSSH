@@ -49,7 +49,7 @@ typedef struct RhinoTerm {
     bool alive;
     bool running;
     bool connected;
-    bool password_sent, tried_alias, protect, black_on_white;
+    bool answered, password_sent, use_alias, protect, black_on_white;
     GQueue typing;
     char **script;
     int script_pos;
@@ -93,7 +93,10 @@ void rhino_content_autosave(RhinoConfig *rc);
 const char *rhino_settings_title(int view);
 GtkWidget *rhino_settings_new(RhinoConfig *rc, int view);
 
+void rhino_import_logins(const char *path);
+
 int rhino_running_sessions(void);
+const char *rhino_host(GtkFrontend *inst);
 void rhino_font_rendering(Conf *conf);
 void rhino_saved_position(GtkFrontend *inst);
 void rhino_start(GtkFrontend *inst);

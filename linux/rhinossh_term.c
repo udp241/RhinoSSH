@@ -228,6 +228,7 @@ void rhino_session_started(GtkFrontend *inst)
 bool rhino_output(GtkFrontend *inst, const void *data, size_t len,
                   size_t *backlog)
 {
+    inst->rhino.answered = true;
     if (inst->rhino.zmodem) {
         *backlog = rhino_zmodem_data(inst, data, len);
         return true;
@@ -270,6 +271,13 @@ static void reconnect_after(GtkFrontend *inst, int secs)
                                                     reconnect, inst);
 }
 
+const char *rhino_host(GtkFrontend *inst)
+{
+    const char *alt = conf_get_str(inst->conf, CONF_host_alt);
+    return inst->rhino.use_alias && *alt ? alt :
+        conf_get_str(inst->conf, CONF_host);
+}
+
 
 bool rhino_lost_connection(GtkFrontend *inst, const char *msg)
 {
@@ -278,10 +286,9 @@ bool rhino_lost_connection(GtkFrontend *inst, const char *msg)
     int secs = conf_get_int(inst->conf, CONF_failure_reconnect);
     char *text;
 
-    if (!rt->connected && *alt && !rt->tried_alias) {
+    if (!rt->answered && *alt && !rt->use_alias) {
         text = dupprintf("%s - trying %s instead", msg, alt);
-        rt->tried_alias = true;
-        conf_set_str(inst->conf, CONF_host, alt);
+        rt->use_alias = true;
         secs = 0;
     } else {
         if (rt->woke && g_get_monotonic_time() < rt->woke)
@@ -393,7 +400,7 @@ bool rhino_knock(GtkFrontend *inst, void (*then)(GtkFrontend *))
     if (!inst->rhino.knock) {
         k = g_new0(struct RhinoKnock, 1);
         k->inst = inst;
-        k->host = g_strdup(conf_get_str(inst->conf, CONF_host));
+        k->host = g_strdup(rhino_host(inst));
         k->sequence = g_strdup(seq);
         k->then = then;
         inst->rhino.knock = k;

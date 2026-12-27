@@ -408,16 +408,8 @@ void RunPuttyEd( HWND hwnd, char * filename ) {
 }
 
 // Verifie si une mise a jour est disponible sur le site web
-extern char BuildVersionTime[256] ;
 void CheckVersionFromWebSite( HWND hwnd ) {
-	char buffer[1024]="", vers[1024]="" ;
-	int i ;
-	strcpy( vers, BuildVersionTime ) ;
-	for( i = 0 ; i < strlen( vers ) ; i ++ ) {
-		if( !(((vers[i]>='0')&&(vers[i]<='9'))||(vers[i]=='.')) ) { vers[i] = '\0' ; break ; }
-		}
-	sprintf( buffer, "http://www.9bis.net/kitty/check_update.php?version=%s", vers ) ;
-	ShellExecute(hwnd, "open", buffer, 0, 0, SW_SHOWDEFAULT);
+	ShellExecute(hwnd, "open", "https://github.com/udp241/RhinoSSH/releases/latest", 0, 0, SW_SHOWDEFAULT);
 }
 
 // Affichage d'un message dans l'event log

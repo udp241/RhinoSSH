@@ -407,7 +407,7 @@ static INT_PTR CALLBACK AboutProc(HWND hwnd, UINT msg,
 		if (capture_email || capture_webpage) {
 			ReleaseCapture();
 			if (dwId == IDC_EMAIL && capture_email) {
-				ShellExecute(hwnd,"open","mailto:support@rhinossh.com",NULL,NULL,SW_SHOWNORMAL);
+				ShellExecute(hwnd,"open","https://discord.gg/icmp",NULL,NULL,SW_SHOWNORMAL);
 				}
 			else if (dwId == IDC_WEBPAGE && capture_webpage) {
 				ShellExecute(hwnd,"open","https://www.9bis.net/kitty",NULL,NULL,SW_SHOWNORMAL);

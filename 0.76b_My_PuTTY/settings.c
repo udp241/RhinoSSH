@@ -918,10 +918,7 @@ void save_open_settings(settings_w *sesskey, Conf *conf)
     write_setting_s(sesskey, "PSCPRemoteDir", conf_get_str(conf, CONF_pscpremotedir) );
     write_setting_s(sesskey, "WinSCPOptions", conf_get_str(conf, CONF_winscpoptions) );
     write_setting_s(sesskey, "WinSCPRawSettings", conf_get_str(conf, CONF_winscprawsettings) );
-    Filename * fn = filename_from_str( "" ) ;
-    conf_set_filename(conf,CONF_scriptfile,fn);
-    write_setting_filename(sesskey, "Scriptfile", conf_get_filename(conf, CONF_scriptfile) );  // C'est le contenu uniquement qui est important a sauvegarder
-    filename_free(fn);
+    write_setting_filename(sesskey, "Scriptfile", conf_get_filename(conf, CONF_scriptfile) );
     write_setting_s(sesskey, "ScriptfileContent", conf_get_str(conf, CONF_scriptfilecontent) );
     write_setting_s(sesskey, "AntiIdle", conf_get_str(conf, CONF_antiidle) );
     write_setting_s(sesskey, "LogTimestamp", conf_get_str(conf, CONF_logtimestamp) );
@@ -1650,9 +1647,6 @@ void load_open_settings(settings_r *sesskey, Conf *conf)
     gpps(sesskey, "WinSCPOptions", "", conf, CONF_winscpoptions );
     gpps(sesskey, "WinSCPRawSettings", "", conf, CONF_winscprawsettings );
     gppfile(sesskey, "Scriptfile", conf, CONF_scriptfile );
-    Filename * fn = filename_from_str( "" ) ;
-    conf_set_filename(conf,CONF_scriptfile,fn);
-    filename_free(fn);
     gpps(sesskey, "ScriptfileContent", "", conf, CONF_scriptfilecontent );
     gpps(sesskey, "AntiIdle", "", conf, CONF_antiidle );
     gpps(sesskey, "LogTimestamp", "", conf, CONF_logtimestamp );

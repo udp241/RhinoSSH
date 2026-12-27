@@ -226,7 +226,7 @@ BEGIN
     DEFPUSHBUTTON "OK", IDOK, 189, 69, 50, 14
     PUSHBUTTON "Licence", IDA_LICENCE, 18, 69, 50, 14
     PUSHBUTTON "Check &Update", IDA_WEB, 75, 69, 50, 14
-    PUSHBUTTON "&Donate", IDA_DON, 132, 69, 50, 14
+    PUSHBUTTON "&GitHub", IDA_DON, 132, 69, 50, 14
 END
 
 #include "../../blocnote/notepad.rc"
