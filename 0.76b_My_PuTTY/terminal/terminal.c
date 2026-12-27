@@ -3290,8 +3290,8 @@ static void do_osc(Terminal *term)
 
                 // processing actual payload
 
-                // Validate minimum length before processing
-                if (term->osc_strlen > 6) {
+                // Validate length before processing, at OSC_STR_MAX the end is missing
+                if (term->osc_strlen > 6 && term->osc_strlen < OSC_STR_MAX) {
 
                 // base64-decode payload
                 base64_decodestate _d_state;
@@ -3308,25 +3308,6 @@ static void do_osc(Terminal *term)
                 BYTE id = d_out[d_count-1];
                 char* reply = 0;
                 int reply_size = 0;
-
-                if (term->osc_strlen == OSC_STR_MAX) {
-
-                    // it's possibly too large clipboard
-
-                    // we can't deal with it
-                    // until implementing dynamic osc_string allocation
-
-                    #ifdef _WINDOWS
-                    MessageBox(NULL, "Too large clipboard :(", "Error", MB_OK);
-                    #endif
-
-                    // correct request id is lost forever
-                    // so we can not prevent far2l from hanging
-                    // so sad
-
-                    // fixme: good idea is to free all allocated memory here, though
-                    exit(100);
-                }
 
                 DWORD len;
 #ifdef MOD_FAR2L
@@ -3421,6 +3402,9 @@ static void do_osc(Terminal *term)
 
                         // clipboard interaction
                         // next from the end byte is subcommand
+                        // all but 'e' have 4 more bytes before it
+                        if (d_count < 3 || (d_count < 3 + 4 && d_out[d_count-3] != 'e'))
+                            break;
 
                         switch (d_out[d_count-3]) {
 
@@ -3429,6 +3413,8 @@ static void do_osc(Terminal *term)
                                 // register format
 
                                 memcpy(&len, d_out + d_count - 3 - 4, sizeof(DWORD));
+                                if (len > d_count - 3 - 4)
+                                    len = d_count - 3 - 4;
                                 d_out[len] = 0; // zero-terminate format name
 
                                 #ifdef _WINDOWS
@@ -3496,6 +3482,8 @@ static void do_osc(Terminal *term)
                                 // open
                                 // next from the end 4 bytes is client_id length
                                 memcpy(&len, d_out + d_count - 3 - 4, sizeof(DWORD));
+                                if (len > d_count - 3 - 4)
+                                    len = d_count - 3 - 4;
                                 d_out[len] = 0; // all remaining string is client id, make it zero terminated
 
                                 // todo: check/store client id, all that stuff
@@ -3506,7 +3494,7 @@ static void do_osc(Terminal *term)
                                 #ifdef _WINDOWS
                                 if (term->clip_allowed == -1) {
                                     int status = MessageBox(NULL,
-                                        "Allow far2l clipboard sync?", "PyTTY", MB_OKCANCEL);
+                                        "Allow far2l clipboard sync?", appname, MB_OKCANCEL | MB_DEFBUTTON2);
                                     if (status == IDOK) {
                                         term->clip_allowed = 1;
                                     } else {
@@ -3550,9 +3538,9 @@ static void do_osc(Terminal *term)
                                         if (cnt > 0) {
                                             buffer = calloc(cnt + 1, sizeof(wchar_t));
                                             MultiByteToWideChar(CP_UTF8, 0, (LPCCH)d_out, len, (PWCHAR)buffer, cnt);
+                                            BufferSize = (wcslen((PWCHAR)buffer) + 1) * sizeof(WCHAR);
                                         }
                                         fmt = CF_UNICODETEXT;
-                                        BufferSize = (wcslen((PWCHAR)buffer) + 1) * sizeof(WCHAR);
 
                                     } else if (fmt == CF_UNICODETEXT) {
                                         // very stupid utf32->utf16 'conversion'
@@ -3852,6 +3840,9 @@ static void do_osc(Terminal *term)
             term->wordness[(unsigned char)
                 term->osc_string[term->osc_strlen]] = term->esc_args[0];
     } else {
+        /* OSC_STR_MAX is only that big for the clipboard, PuTTY's limit is enough for titles */
+        if (term->esc_args[0] != 52 && term->osc_strlen > 2047)
+            term->osc_strlen = 2047;
         term->osc_string[term->osc_strlen] = '\0';
         switch (term->esc_args[0]) {
           case 0:
@@ -3921,7 +3912,7 @@ static void do_osc(Terminal *term)
               if (conf_get_bool(term->conf, CONF_osc52_warn_before_cliboard_sync) &&
                   rhinossh_msgbox(MainHwnd, "The server wants to put text in your "
                                   "clipboard. Allow it?", appname,
-                                  MB_YESNO | MB_ICONQUESTION) != IDYES) {
+                                  MB_YESNO | MB_ICONQUESTION | MB_DEFBUTTON2) != IDYES) {
                   break;
               }
 
@@ -8057,11 +8048,7 @@ void term_mouse(Terminal *term, Mouse_Button braw, Mouse_Button bcooked,
     }
 
     selpoint.x = x;
-#ifdef MOD_HYPERLINK
-    if( !GetPuttyFlag() && GetHyperlinkFlag() ) unlineptr(ldata);
-#else
     unlineptr(ldata);
-#endif
 
     /*
      * If we're in the middle of a selection operation, we ignore raw
@@ -8125,25 +8112,12 @@ void term_mouse(Terminal *term, Mouse_Button braw, Mouse_Button bcooked,
                     return;
             } else switch (a) {
 	      case MA_DRAG:
-#ifdef MOD_HYPERLINK
-	      	if( !GetPuttyFlag() && GetHyperlinkFlag() ) {
-				if (term->xterm_mouse_mode == MM_NORMAL) {// HACK: ADDED FOR hyperlink stuff
-			unlineptr(ldata); 
-			return;
-			}
-		}
-	        else {
-		if (term->xterm_mouse_mode == MM_NORMAL)
-		    return;
-		}
-#else
 #ifdef MOD_PERSO
 		if (term->xterm_mouse_mode == MM_NORMAL)
 #else
 		if (term->xterm_mouse == 1)
 #endif
 		    return;
-#endif
 		encstate += 0x20;
 		break;
 #ifdef MOD_PERSO
@@ -8164,33 +8138,12 @@ void term_mouse(Terminal *term, Mouse_Button braw, Mouse_Button bcooked,
 		term->mouse_is_down = 0;
 		break;
 	      case MA_CLICK:
-#ifdef MOD_HYPERLINK
-	        if( !GetPuttyFlag() && GetHyperlinkFlag() ) {
-#ifdef MOD_PUTTYX
-		if (term->mouse_is_down == braw && braw != MBT_WHEEL_UP && braw != MBT_WHEEL_DOWN) {// HACK: ADDED FOR hyperlink stuff  // MORE HACKING (@unphased: allow sequences of mouse wheel up and mouse wheel down to pass through)
-#else
-		if (term->mouse_is_down == braw) {// HACK: ADDED FOR hyperlink stuff
-#endif
-			unlineptr(ldata); 
-			return;
-			}	      
-		}
-		else {
-#ifdef MOD_PUTTYX
-		if (term->mouse_is_down == braw && braw != MBT_WHEEL_UP && braw != MBT_WHEEL_DOWN) // MORE HACKING (@unphased: allow sequences of mouse wheel up and mouse wheel down to pass through)
-#else
-	        if (term->mouse_is_down == braw)
-#endif
-		    return;
-		}
-#else
 #ifdef MOD_PUTTYX
 		if (term->mouse_is_down == braw && braw != MBT_WHEEL_UP && braw != MBT_WHEEL_DOWN) // MORE HACKING (@unphased: allow sequences of mouse wheel up and mouse wheel down to pass through)
 #else
 		if (term->mouse_is_down == braw)
 #endif
 		    return;
-#endif
 		term->mouse_is_down = braw;
 		break;
               default:
@@ -8269,11 +8222,6 @@ void term_mouse(Terminal *term, Mouse_Button braw, Mouse_Button bcooked,
 	}
 #endif
 
-#ifdef MOD_HYPERLINK
-	if( !GetPuttyFlag() && GetHyperlinkFlag() ) {
-		unlineptr(ldata); // HACK: ADDED FOR hyperlink stuff
-		}
-#endif
 	return;
     }
 
@@ -8313,11 +8261,13 @@ void term_mouse(Terminal *term, Mouse_Button braw, Mouse_Button bcooked,
 		text_region region = urlhack_get_link_bounds(x, y);
 
 		if (region.y0 == region.y1) {
+			termline *urldata = lineptr(region.y0 + term->disptop);
 			linkbuf = snewn(region.x1 - region.x0 + 2, char);
 			
 			for (i = region.x0; i < region.x1; i++) {
-				linkbuf[i - region.x0] = (char)(ldata->chars[i].chr);
+				linkbuf[i - region.x0] = (char)(urldata->chars[i].chr);
 			}
+			unlineptr(urldata);
 
 			linkbuf[i - region.x0] = '\0';
 		}
@@ -8373,21 +8323,8 @@ void term_mouse(Terminal *term, Mouse_Button braw, Mouse_Button bcooked,
              */
             return;
         }
-#ifdef MOD_HYPERLINK
-	if( !GetPuttyFlag() && GetHyperlinkFlag() ) {
-	if (term->selstate == ABOUT_TO && poseq(term->selanchor, selpoint)) { // HACK: ADDED FOR HYPERLINK STUFF
-		unlineptr(ldata);
-		return;
-	}
-	}
-	else {
 	if (term->selstate == ABOUT_TO && poseq(term->selanchor, selpoint))
 	    return;
-	       }
-#else
-	if (term->selstate == ABOUT_TO && poseq(term->selanchor, selpoint))
-	    return;
-#endif
 	if (bcooked == MBT_EXTEND && a != MA_DRAG &&
 	    term->selstate == SELECTED) {
 	    if (term->seltype == LEXICOGRAPHIC) {

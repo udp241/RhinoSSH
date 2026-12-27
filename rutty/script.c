@@ -71,7 +71,7 @@ BOOL script_sendfile(ScriptData * scriptdata, Filename * scriptfile)
     fsize = ftell(fp);  /* script file size */
     fseek(fp, 0L, SEEK_SET);
 
-    scriptdata->nextnextline = scriptdata->filebuffer = smalloc(fsize);
+    scriptdata->nextnextline = scriptdata->filebuffer = smalloc(fsize + 1);
     scriptdata->filebuffer_end = &scriptdata->filebuffer[fsize];
 
     if(fread(scriptdata->filebuffer,sizeof(char),fsize,fp)!=fsize)

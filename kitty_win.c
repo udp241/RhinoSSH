@@ -402,7 +402,7 @@ void RunPuttyEd( HWND hwnd, char * filename ) {
 			strcat( shortname, "b " ) ; 
 			strcat( shortname, filename ) ; 
 		}
-		debug_logevent( shortname ) ;
+		debug_logevent( "%s", shortname ) ;
 		RunCommand( hwnd, shortname ) ; 
 	}
 }

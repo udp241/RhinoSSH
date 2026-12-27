@@ -30,6 +30,7 @@ typedef struct {
     UINT   mb_type;
     int    result;
     int    btn_count;
+    int    def_btn;
     struct { int id; int retval; const char *label; } btns[3];
     int    icon_type;
 } MsgBoxState;
@@ -181,7 +182,7 @@ static INT_PTR CALLBACK MsgBoxProc(HWND hwnd, UINT msg,
                          SWP_NOSIZE | SWP_NOZORDER);
         }
 
-        SetFocus(GetDlgItem(hwnd, IDC_MSG_BTN1));
+        SetFocus(GetDlgItem(hwnd, IDC_MSG_BTN1 + s->def_btn));
         return FALSE;
       }
 
@@ -248,7 +249,9 @@ static LPDLGTEMPLATE build_msgbox_template(const char *caption,
                                            const char *text,
                                            MsgBoxState *s)
 {
-    BYTE *buf = (BYTE *)calloc(1, 8192);
+    if (!text) text = "";
+    int len = (int)strlen(text) + 1;
+    BYTE *buf = (BYTE *)calloc(1, 8192 + len * sizeof(wchar_t));
     if (!buf) return NULL;
 
     HDC hdc = GetDC(NULL);
@@ -260,7 +263,7 @@ static LPDLGTEMPLATE build_msgbox_template(const char *caption,
 
     RECT trc = { 0, 0, DLG_W - MARGIN * 2 - ICON_SZ - ICON_GAP, 0 };
     DrawTextA(hdc, text, -1, &trc,
-              DT_CALCRECT | DT_WORDBREAK | DT_LEFT);
+              DT_CALCRECT | DT_WORDBREAK | DT_LEFT | DT_NOPREFIX);
     int textH = trc.bottom - trc.top;
     int rowH  = (textH > ICON_SZ) ? textH : ICON_SZ;
 
@@ -286,9 +289,10 @@ static LPDLGTEMPLATE build_msgbox_template(const char *caption,
 
     write_word(&p, 0);
     write_word(&p, 0);
-    wchar_t wcap[256];
+    wchar_t wcap[256] = L"";
     MultiByteToWideChar(CP_ACP, 0, caption ? caption : "RhinoSSH",
                         -1, wcap, 256);
+    wcap[255] = 0;
     write_wstr(&p, wcap);
     write_word(&p, 9);
     write_wstr(&p, L"Segoe UI");
@@ -311,7 +315,7 @@ static LPDLGTEMPLATE build_msgbox_template(const char *caption,
     int textY = MARGIN + (rowH - textH) / 2;
     p = ALIGN4(p);
     item = (DLGITEMTEMPLATE *)p;
-    item->style = WS_CHILD | WS_VISIBLE | SS_LEFT;
+    item->style = WS_CHILD | WS_VISIBLE | SS_LEFT | SS_NOPREFIX;
     item->dwExtendedStyle = 0;
     item->x  = MARGIN + ICON_SZ + ICON_GAP;
     item->y  = (WORD)textY;
@@ -320,9 +324,7 @@ static LPDLGTEMPLATE build_msgbox_template(const char *caption,
     item->id = IDC_MSG_TEXT;
     p += sizeof(DLGITEMTEMPLATE);
     write_word(&p, 0xFFFF); write_word(&p, 0x0082);
-    wchar_t wtext[4096];
-    MultiByteToWideChar(CP_ACP, 0, text ? text : "", -1, wtext, 4096);
-    write_wstr(&p, wtext);
+    p += MultiByteToWideChar(CP_ACP, 0, text, -1, (wchar_t *)p, len) * sizeof(wchar_t);
     write_word(&p, 0);
 
     int btnGap = 8;
@@ -334,7 +336,7 @@ static LPDLGTEMPLATE build_msgbox_template(const char *caption,
         p = ALIGN4(p);
         item = (DLGITEMTEMPLATE *)p;
         item->style = WS_CHILD | WS_VISIBLE | WS_TABSTOP |
-                      (i == 0 ? BS_DEFPUSHBUTTON : BS_PUSHBUTTON);
+                      (i == s->def_btn ? BS_DEFPUSHBUTTON : BS_PUSHBUTTON);
         item->dwExtendedStyle = 0;
         item->x  = (WORD)(btnX + i * (BTN_W + btnGap));
         item->y  = (WORD)btnY;
@@ -362,6 +364,8 @@ int rhinossh_msgbox(HWND hWnd, LPCSTR lpText, LPCSTR lpCaption, UINT uType)
 
     resolve_buttons(&s, uType);
     resolve_icon(&s, uType);
+    s.def_btn = (uType & MB_DEFMASK) >> 8;
+    if (s.def_btn >= s.btn_count) s.def_btn = 0;
 
     LPDLGTEMPLATE tmpl = build_msgbox_template(
         lpCaption ? lpCaption : "RhinoSSH",

@@ -425,8 +425,8 @@ void RunSessionWithCurrentSettings( HWND hwnd, Conf * oldconf, const char * host
 	
 	
 	if( remotepath != NULL ) {
-		char *buf=(char*)malloc(strlen(remotepath)+5);
-		sprintf(buf,"cd %s",remotepath);
+		char *buf=(char*)malloc(strlen(remotepath)+6);
+		sprintf(buf,"cd \"%s\"",remotepath);
 		conf_set_str(newconf,CONF_autocommand,buf) ; 
 	} //else { conf_set_str(newconf,CONF_autocommand,"") ; }
 	//if( port != 0 ) { conf_set_int(newconf,CONF_port,port) ; } else { conf_set_int(newconf,CONF_port,22) ; }
@@ -3723,8 +3723,9 @@ else if((UINT_PTR)wParam == TIMER_INIT) {  // Initialisation
 
 else if((UINT_PTR)wParam == TIMER_DND){
 	KillTimer(hwnd, TIMER_DND) ;
-	recupNomFichierDragDrop(hwnd, &hDropInf) ;
-	if( hDropInf != NULL ) { free(hDropInf) ; hDropInf = NULL ; }
+	HDROP drop = hDropInf ;
+	hDropInf = NULL ;
+	recupNomFichierDragDrop(hwnd, &drop) ;
 	InvalidateRect( hwnd, NULL, true ) ;
 	}
 
@@ -3738,7 +3739,7 @@ else if((UINT_PTR)wParam == TIMER_AUTOCOMMAND) {  // Autocommand au demarrage
 	}
 
 
-	char buffer[8192] = "" ;
+	char * buffer = (char*) calloc( strlen( AutoCommand )+10, 1 ) ;
 	int i = 0  ;
 	while( AutoCommand[i] != '\0' ) {
 		if( AutoCommand[i]=='\n' ) { i++ ; break ;
@@ -3762,6 +3763,7 @@ else if((UINT_PTR)wParam == TIMER_AUTOCOMMAND) {  // Autocommand au demarrage
 		
 	del( AutoCommand, 1, i ) ; //AutoCommand += i ;
 	if( strlen( buffer ) > 0 ) { SendAutoCommand( hwnd, buffer ) ; }
+	free( buffer ) ;
 	if( AutoCommand[0] == '\0' ) {
 		free( AutoCommand ) ; AutoCommand = NULL ; 
 		InvalidateRect( hwnd, NULL, true ) ;
@@ -3770,12 +3772,12 @@ else if((UINT_PTR)wParam == TIMER_AUTOCOMMAND) {  // Autocommand au demarrage
 	}
 
 else if((UINT_PTR)wParam == TIMER_AUTOPASTE) {  // AutoPaste
-	char buffer[4096] = "" ;
 	int i = 0, j  ;
 	KillTimer( hwnd, TIMER_AUTOPASTE ) ; 
 	if( PasteCommand == NULL ) { ValidateRect( hwnd, NULL ) ; }
 	else if( strlen( PasteCommand ) == 0 ) { free( PasteCommand ) ; PasteCommand = NULL ; }
 	else {
+		char * buffer = (char*) calloc( strlen( PasteCommand )+10, 1 ) ;
 		while( PasteCommand[0] != '\0' ) { 
 			buffer[i] = PasteCommand[0] ; buffer[i+1] = '\0' ;
 			j = 0 ; do { PasteCommand[j] = PasteCommand[j+1] ; j++ ; } while( PasteCommand[j] != '\0' ) ;
@@ -3783,9 +3785,10 @@ else if((UINT_PTR)wParam == TIMER_AUTOPASTE) {  // AutoPaste
 			i++ ;
 			}
 		if( strlen( buffer ) > 0 ) { 
-			SendAutoCommand( hwnd, buffer ) ;
+			SendKeyboard( hwnd, buffer ) ; SendKeyboard( hwnd, "\n" ) ;
 			SetTimer(hwnd, TIMER_AUTOPASTE, autocommand_delay, NULL) ;
 			}
+		free( buffer ) ;
 		}
 	}
 #if (defined MOD_BACKGROUNDIMAGE) && (!defined FLJ)
@@ -4035,8 +4038,9 @@ if( GetRemotePath()!=NULL ) {
 	cmd2 = (char*)malloc( strlen(conf_get_str(conf,CONF_autocommand))+strlen(GetRemotePath())+10 ) ;
 	strcpy( cmd2, cmd ) ;	
 	strcat(cmd2,"\n");
-	strcat(cmd2,"cd ");
+	strcat(cmd2,"cd \"");
 	strcat(cmd2, GetRemotePath());
+	strcat(cmd2,"\"");
 } else {
 	cmd2 = (char*)malloc( strlen(conf_get_str(conf,CONF_autocommand))+1 ) ;
 	strcpy( cmd2, cmd ) ;

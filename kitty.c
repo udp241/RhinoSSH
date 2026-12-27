@@ -69,7 +69,7 @@ void SetDirectoryBrowseFlag( const int flag ) { DirectoryBrowseFlag = flag ; }
 
 // Stuff for drag-n-drop transfers
 #define TIMER_DND 8777
-int dnd_delay = 250;
+int dnd_delay = 3000;
 HDROP hDropInf = NULL;
 
 // Delai avant d'envoyer le password et d'envoyer vers le tray (automatiquement à la connexion) (en milliseconde)
@@ -1752,7 +1752,7 @@ void SendAutoCommand( HWND hwnd, const char * cmd ) {
 		buf=(char*)malloc( strlen(cmd)+30 ) ;
 		strcpy( buf, "Send automatic command" ) ;
 		if( debug_flag ) { strcat( buf, ": ") ; strcat( buf, cmd ) ; }
-		if( conf_get_int(conf,CONF_protocol) != PROT_TELNET ) debug_logevent( buf ) ; // On logue que si on est pas en telnet (à cause du password envoyé en clair)
+		if( conf_get_int(conf,CONF_protocol) != PROT_TELNET ) debug_logevent( "%s", buf ) ; // On logue que si on est pas en telnet (à cause du password envoyé en clair)
 		free(buf);
 		if( existfile( cmd ) ) { 
 			RunScriptFile( hwnd, cmd ) ; 
@@ -1876,6 +1876,7 @@ int ManageToTray( HWND hwnd ) {
 	if( ResShell ) {
 		GetWindowText( hwnd, buffer, 4096 ) ;
 		//buffer[strlen(buffer)-21] = '\0' ;
+		buffer[sizeof(TrayIcone.szTip)-1] = '\0' ;
 		strcpy( TrayIcone.szTip, buffer ) ;
 		ResShell = Shell_NotifyIcon(NIM_MODIFY, &TrayIcone);
 		if (IsWindowVisible(hwnd)) ShowWindow(hwnd, SW_HIDE);
@@ -2039,11 +2040,20 @@ void OpenAndSendScriptFile( HWND hwnd ) {
     }
 }
 
+/* Short, and without anything that means something special in a command line */
+static int IsPlainText( const char * st ) {
+    int i ;
+    for( i=0 ; st[i] != '\0' ; i++ ) {
+        if( (i >= 1000) || ((unsigned char)st[i] < ' ') || (strchr( "\"%&<>^|\x7f", st[i] ) != NULL) ) { return 0 ; }
+    }
+    return 1 ;
+}
+
 // Envoi d'un fichier par SCP vers la racine du compte
 int SearchPSCP( void ) ;
 static int nb_pscp_run = 0 ;
 void SendOneFile( HWND hwnd, char * directory, char * filename, char * distantdir) {
-	char buffer[4096], pscppath[4096]="", pscpport[4096]="22", remotedir[4096]=".",dir[4096], b1[256] ;
+	char buffer[16384], pscppath[4096]="", pscpport[4096]="22", remotedir[4096]=".",dir[4096], b1[256] ;
 	int p ;
 	
 	if( distantdir == NULL ) { distantdir = kitty_current_dir() ; } 
@@ -2065,7 +2075,7 @@ void SendOneFile( HWND hwnd, char * directory, char * filename, char * distantdi
 	if (strlen( dir ) == 0) strcpy( dir, InitialDirectory ) ;
 
 	if( (distantdir != NULL ) && ( strlen(distantdir)>0 ) ) {
-		strcpy( remotedir, distantdir ) ;
+		snprintf( remotedir, sizeof(remotedir), "\"%s\"", distantdir ) ;
 	} else if( strlen(conf_get_str(conf,CONF_pscpremotedir))>0 ) {
 		strcpy( remotedir, conf_get_str(conf,CONF_pscpremotedir) ) ;
 	} else { strcpy( remotedir, "." ) ; 
@@ -2146,7 +2156,7 @@ void SendOneFile( HWND hwnd, char * directory, char * filename, char * distantdi
 	
 	chdir( InitialDirectory ) ;
 	if( debug_flag ) { debug_logevent( "Run: %s", buffer ) ; }
-	if( system( buffer ) ) MessageBox( NULL, buffer, "Transfer problem", MB_OK|MB_ICONERROR  ) ;
+	if( system( buffer ) ) MessageBox( NULL, (strlen(filename)>0) ? filename : directory, "Transfer problem", MB_OK|MB_ICONERROR  ) ;
 	
 	//debug_log("%s\n",buffer);MessageBox( NULL, buffer, "Info",MB_OK );
 	
@@ -2203,7 +2213,7 @@ run() { printf "\033]0;__pl:$*\007" ; }
 */
 int SearchPlink( void ) ;
 void RunExternPlink( HWND hwnd, const char * cmd ) {
-    char buffer[4096], plinkpath[4096]="", b1[256] ;
+    char buffer[16384], plinkpath[4096]="", b1[256] ;
 
     if( PlinkPath==NULL ) {
         if( IniFileFlag == SAVEMODE_REG ) return ;
@@ -2259,7 +2269,7 @@ void RunExternPlink( HWND hwnd, const char * cmd ) {
 
     chdir( InitialDirectory ) ;
     if( debug_flag ) { debug_logevent( "Run: %s", buffer) ; }
-    if( system( buffer ) ) { MessageBox( NULL, buffer, "Execute problem", MB_OK|MB_ICONERROR  ) ; }
+    if( system( buffer ) ) { MessageBox( NULL, cmd, "Execute problem", MB_OK|MB_ICONERROR  ) ; }
 }
 
 // Get a remote file throught scp
@@ -2271,7 +2281,7 @@ for file in ${*} ; do echo "\033]0;__rv:"${file}"\007" ; done
 }
 */
 void GetOneFile( HWND hwnd, char * directory, const char * filename ) {
-    char buffer[4096], pscppath[4096]="", pscpport[4096]="22", dir[4096]=".", b1[256] ;
+    char buffer[16384], pscppath[4096]="", pscpport[4096]="22", dir[4096]=".", b1[256] ;
     int p;
 
     if( PSCPPath==NULL ) {
@@ -2377,13 +2387,14 @@ void GetOneFile( HWND hwnd, char * directory, const char * filename ) {
             strcat(buffer, filename ) ; 
         }
     }
+    if( dir[strlen(dir)-1]=='\\' ) { strcat( dir, "\\" ) ; }
     strcat( buffer, "\" \"" ) ; strcat( buffer, dir ) ; strcat( buffer, "\"" ) ;
     //strcat( buffer, " > kitty.log 2>&1" ) ; //if( !system( buffer ) ) unlink( "rhinossh.log" ) ;
 
     chdir( InitialDirectory ) ;
 
     if( debug_flag ) { debug_logevent( "Get on file: %s", buffer) ; }
-    if( system( buffer ) ) { MessageBox( NULL, buffer, "Transfer problem", MB_OK|MB_ICONERROR  ) ; }
+    if( system( buffer ) ) { MessageBox( NULL, filename, "Transfer problem", MB_OK|MB_ICONERROR  ) ; }
 
     //debug_log("%s\n",buffer);//MessageBox( NULL, buffer, "Info",MB_OK );
 
@@ -2392,7 +2403,7 @@ void GetOneFile( HWND hwnd, char * directory, const char * filename ) {
 
 // Get a remote file throught SCP
 void GetFile( HWND hwnd ) {
-    char buffer[4096]="", b1[256], *pst ;
+    char buffer[16384]="", b1[256], *pst ;
     char dir[4096], pscppath[4096]="", pscpport[4096]="22" ;
     int p;
 
@@ -2421,9 +2432,15 @@ void GetFile( HWND hwnd ) {
         if( (hglb = GetClipboardData( CF_TEXT ) ) != NULL ) {
             if( ( pst = GlobalLock( hglb ) ) != NULL ) {
 //sprintf(buffer,"#%s#%d",pst,strlen(pst));MessageBox(hwnd,buffer,"Info",MB_OK);
-                while( (pst[strlen(pst)-1]=='\n')||(pst[strlen(pst)-1]=='\r')||(pst[strlen(pst)-1]==' ')||(pst[strlen(pst)-1]=='\t') ) { pst[strlen(pst)-1]='\0' ; }
+                while( (strlen(pst)>0) && ((pst[strlen(pst)-1]=='\n')||(pst[strlen(pst)-1]=='\r')||(pst[strlen(pst)-1]==' ')||(pst[strlen(pst)-1]=='\t')) ) { pst[strlen(pst)-1]='\0' ; }
 //sprintf(buffer,"#%s#%d",pst,strlen(pst));MessageBox(hwnd,buffer,"Info",MB_OK);
+                if( (strlen(pst)>1) && ((pst[0]=='"')||(pst[0]=='\'')) && (pst[strlen(pst)-1]==pst[0]) ) { pst[strlen(pst)-1]='\0' ; pst++ ; }
                 strcpy( buffer, "" ) ;
+                if( !IsPlainText( pst ) ) {
+                    GlobalUnlock( hglb ) ; CloseClipboard() ;
+                    MessageBox( hwnd, "This file name is too long, or has one of these characters: \" % & < > ^ |", "Error", MB_OK|MB_ICONERROR ) ;
+                    return ;
+                }
                 if( strlen( pst ) > 0 ) {
                     if( ReadParameter( INIT_SECTION, "downloaddir", dir ) ) {
                         if( !existdirectory( dir ) ) {
@@ -2433,7 +2450,7 @@ void GetFile( HWND hwnd ) {
                         if( !existdirectory( dir ) ) { GlobalUnlock( hglb ) ; CloseClipboard(); return ; }
                         //strcpy( dir, InitialDirectory ) ;
                     } else { 
-                        return ; 
+                        GlobalUnlock( hglb ) ; CloseClipboard() ; return ;
                     }
                     //else { strcpy( dir, InitialDirectory ) ; }
 
@@ -2476,6 +2493,7 @@ void GetFile( HWND hwnd ) {
                         strcat( buffer, conf_get_filename(conf,CONF_keyfile)->path ) ;
                         strcat( buffer, "\" " ) ;
                     }
+                    strcat( buffer, "\"" ) ;
                     if( strlen( conf_get_str(conf, CONF_sftpconnect) ) > 0 ) {
                         strcpy( b1, conf_get_str(conf, CONF_sftpconnect) ) ;
                         if( (p=poss(":",b1)) > 0 ) { b1[p-1]='\0'; }
@@ -2489,7 +2507,8 @@ void GetFile( HWND hwnd ) {
                         }
                     }
                     strcat( buffer, ":" ) ;
-                    strcat( buffer, pst ) ; strcat( buffer, " \"" ) ;
+                    strcat( buffer, pst ) ; strcat( buffer, "\" \"" ) ;
+                    if( dir[strlen(dir)-1]=='\\' ) { strcat( dir, "\\" ) ; }
                     strcat( buffer, dir ) ; strcat( buffer, "\"" ) ;
                 }
                 GlobalUnlock( hglb ) ;
@@ -2500,27 +2519,31 @@ void GetFile( HWND hwnd ) {
     if( strlen( buffer ) > 0 ) {
         chdir( InitialDirectory ) ;
         if( debug_flag ) { debug_logevent("Get file: %s", buffer) ; }
-        if( system( buffer ) ) { MessageBox( NULL, buffer, "Transfer problem", MB_OK|MB_ICONERROR  ) ; }
+        if( system( buffer ) ) { MessageBox( NULL, "The file could not be fetched.", "Transfer problem", MB_OK|MB_ICONERROR  ) ; }
         //if( !system( buffer ) ) unlink( "rhinossh.log" ) ;
     }
 }
 
 // Start a locale commande (Internet Explorer for example)
 void RunCmd( HWND hwnd ) {
-    char buffer[4096]="", * pst = NULL ;
+    char buffer[1000]="", text[1100], * pst = NULL ;
+    int i ;
     if (!IsClipboardFormatAvailable(CF_TEXT)) return ;
     if( OpenClipboard(NULL) ) {
         HGLOBAL hglb ;
 
         if( (hglb = GetClipboardData( CF_TEXT ) ) != NULL ) {
             if( ( pst = GlobalLock( hglb ) ) != NULL ) {
-                sprintf( buffer, "%s", pst ) ;
+                if( strlen( pst ) < sizeof(buffer) ) { strcpy( buffer, pst ) ; }
                 GlobalUnlock( hglb ) ;
             }
         }
         CloseClipboard();
     }
     if( strlen( buffer ) > 0 ) {
+        for( i=0 ; buffer[i] != '\0' ; i++ ) { if( (unsigned char)buffer[i] < ' ' ) { buffer[i] = ' ' ; } }
+        snprintf( text, sizeof(text), "Run this on your PC?\n\n%s", buffer ) ;
+        if( MessageBox( hwnd, text, "Run a local command", MB_YESNO|MB_ICONWARNING|MB_DEFBUTTON2 ) != IDYES ) { return ; }
         chdir( InitialDirectory ) ;
         //system( buffer ) ;
         STARTUPINFO si ;
@@ -2581,69 +2604,54 @@ ds() { printf "\033]0;__ds:`pwd`\007" ; }
 # Start a duplicated session with specific user, host and directory
 dt() { printf "\033]0;__dt:"$(hostname)":"${USER}":"`pwd`"\007" ; }
 */
-static int LocalCmdFlag = 1 ;
+static int LocalCmdFlag = 0 ;
 static int LocalUnsecureCmdFlag = 0 ;
-int ManageLocalCmd( HWND hwnd, const char * cmd ) {
 
-    if( !LocalCmdFlag ) { return 0 ; } // Disable all __xy commands
-    
-    char buffer[1024] = "", title[1024] = "" ;
-    if( debug_flag ) { debug_logevent( "Local command: %s", cmd ) ; }
+static int SetRemotePath( const char * path ) {
+    if( RemotePath != NULL ) { free( RemotePath ) ; RemotePath = NULL ; }
+    if( !IsPlainText( path ) || (strpbrk( path, "\\$`;!" ) != NULL) ) { return 0 ; }
+    RemotePath = (char*) malloc( strlen( path ) + 1 ) ;
+    strcpy( RemotePath, path ) ;
+    return 1 ;
+}
+
+/* Read host:user:directory, the directory goes to RemotePath */
+static int ReadRemoteTarget( const char * st, char * host, const int hostsize, char * user, const int usersize ) {
+    const char * p = strchr( st, ':' ) ;
+    const char * q = (p != NULL) ? strchr( p+1, ':' ) : NULL ;
+    if( (q == NULL) || (p-st >= hostsize) || (q-p-1 >= usersize) ) { return 0 ; }
+    memcpy( host, st, p-st ) ; host[p-st] = '\0' ;
+    memcpy( user, p+1, q-p-1 ) ; user[q-p-1] = '\0' ;
+    if( (strchr( host, ' ' ) != NULL) || (strchr( user, ' ' ) != NULL) ) { return 0 ; }
+    return IsPlainText( host ) && IsPlainText( user ) && SetRemotePath( q+1 ) ;
+}
+
+int ManageLocalCmd( HWND hwnd, const char * cmd ) {
+    char buffer[1024] = "", title[1100] = "", host[1024] = "", user[256] = "" ;
+
     if( cmd == NULL ) return 0 ;
+    // Disable all __xy commands, but not the answer to our own question when files are dropped
+    if( !LocalCmdFlag && ((hDropInf == NULL) || strncmp( cmd, "pw:", 3 )) ) { return 0 ; }
+
+    if( debug_flag ) { debug_logevent( "Local command: %s", cmd ) ; }
     if( (cmd[2] != ':')&&(cmd[2] != '\0') ) return 0 ;
     if( (cmd[2] == ':')&&( strlen( cmd ) <= 3 ) ) return 0 ;
-    
-    if( (cmd[0]=='d')&&(cmd[1]=='t')&&(cmd[2]==':') ) { // __dt: start a duplicated session in same directory, same host and same user : dt() { printf "\033]0;__dt:"$(hostname)":"${USER}":"`pwd`"\007" ; }
-        char host[1024]="";char user[256]="";
-        int i;
-        if( RemotePath!= NULL ) free( RemotePath ) ;
-        RemotePath = (char*) malloc( strlen( cmd ) - 2 ) ;
-        strcpy(host,cmd+3);i=poss(":",host);
-        strcpy(user,host+i);
-        host[i-1]='\0';
-        i=poss(":",user);
-        strcpy( RemotePath, user+i ) ;
-        user[i-1]='\0';
-        RunSessionWithCurrentSettings( hwnd, conf, host, user, NULL, 0, RemotePath ) ;
-        return 1 ;
-    } else if( (cmd[0]=='i')&&(cmd[1]=='n')&&(cmd[2]==':') ) { // __in: print informations in log
-        debug_logevent(cmd+3) ;
-        return 1 ;
-    } else if( (cmd[0]=='l')&&(cmd[1]=='s')&&(cmd[2]==':') ) { // __ls: start a local script in remote session
-        RunScriptFile( hwnd, cmd+3 ) ;
+
+    if( (cmd[0]=='i')&&(cmd[1]=='n')&&(cmd[2]==':') ) { // __in: print informations in log
+        debug_logevent( "%s", cmd+3 ) ;
         return 1 ;
     } else if( (cmd[0]=='p')&&(cmd[1]=='w')&&(cmd[2]==':') ) { // __pw: new remote directory
-        if( RemotePath!= NULL ) free( RemotePath ) ;
-        RemotePath = (char*) malloc( strlen( cmd ) - 2 ) ;
-        strcpy( RemotePath, cmd+3 ) ;
-        return 1 ;
-    } else if( (cmd[0]=='r')&&(cmd[1]=='v')&&(cmd[2]==':') ) { // __rv: getting one file
-        GetOneFile( hwnd, RemotePath, cmd+3 ) ;
-        return 1 ;
+        if( hDropInf != NULL ) { SetTimer( hwnd, TIMER_DND, 1, NULL ) ; }
+        return SetRemotePath( cmd+3 ) ;
     } else if( (cmd[0]=='t')&&(cmd[1]=='i')&&(cmd[2]=='\0') ) { // __ti: getting remote window title
         GetWindowText( hwnd, buffer, 1024 ) ;
-        sprintf( title, "printf \"\\033]0;%s\\007\"\n", buffer ) ;
+        if( !IsPlainText( buffer ) || (strpbrk( buffer, "\\$`!" ) != NULL) ) { return 0 ; }
+        snprintf( title, sizeof(title), "printf \"\\033]0;%s\\007\"\n", buffer ) ;
         SendStrToTerminal( title, strlen(title) ) ;
         return 1 ;
     } else if( (cmd[0]=='w')&&(cmd[1]=='s')&&(cmd[2]==':') ) { // __ws: start WinSCP into provided directory
-        if( RemotePath!= NULL ) free( RemotePath ) ;
-        RemotePath = (char*) malloc( strlen( cmd ) - 2 ) ;
-        strcpy( RemotePath, cmd+3 ) ;
+        if( !SetRemotePath( cmd+3 ) ) { return 0 ; }
         StartWinSCP( hwnd, RemotePath, NULL, NULL ) ;
-        return 1 ;
-    } else if( (cmd[0]=='w')&&(cmd[1]=='t')&&(cmd[2]==':') ) { // __wt: start WinSCP on a provided host, with a specific user and in a directory
-        char host[1024]="";char user[256]="";
-        int i;
-        if( RemotePath!= NULL ) free( RemotePath ) ;
-        RemotePath = (char*) malloc( strlen( cmd ) - 2 ) ;
-        strcpy(host,cmd+3);i=poss(":",host);
-        strcpy(user,host+i);
-        host[i-1]='\0';
-        i=poss(":",user);
-        strcpy( RemotePath, user+i ) ;
-        user[i-1]='\0';
-        StartWinSCP( hwnd, RemotePath, host, user ) ;
-        // free( RemotePath ) ; RemotePath = NULL ;
         return 1 ;
     }
     
@@ -2652,19 +2660,32 @@ int ManageLocalCmd( HWND hwnd, const char * cmd ) {
         RunCommand( hwnd, cmd+3 ) ;
         return 1 ;
     } else if( (cmd[0]=='d')&&(cmd[1]=='s')&&(cmd[2]==':') ) { // __ds: start a duplicated session un same directory : ds() { printf "\033]0;__ds:`pwd`\007" ; }
-        if( RemotePath!= NULL ) free( RemotePath ) ;
-        RemotePath = (char*) malloc( strlen( cmd ) - 2 ) ;
-        strcpy( RemotePath, cmd+3 ) ;
+        if( !SetRemotePath( cmd+3 ) ) { return 0 ; }
         if( debug_flag ) { debug_logevent( "Start the same session in remote path: %s", RemotePath ) ; }
         RunSessionWithCurrentSettings( hwnd, conf, NULL, NULL, NULL, 0, RemotePath ) ;
+        return 1 ;
+    } else if( (cmd[0]=='d')&&(cmd[1]=='t')&&(cmd[2]==':') ) { // __dt: start a duplicated session in same directory, same host and same user : dt() { printf "\033]0;__dt:"$(hostname)":"${USER}":"`pwd`"\007" ; }
+        if( !ReadRemoteTarget( cmd+3, host, sizeof(host), user, sizeof(user) ) ) { return 0 ; }
+        RunSessionWithCurrentSettings( hwnd, conf, host, user, NULL, 0, RemotePath ) ;
         return 1 ;
     } else if( (cmd[0]=='i')&&(cmd[1]=='e')&&(cmd[2]==':') ) { // __ie: start default browser on provided URL
         if( strlen(cmd+3)>0 ) {
             urlhack_launch_url(!conf_get_int(conf,CONF_url_defbrowser)?conf_get_filename(conf,CONF_url_browser)->path:NULL, (const char *)(cmd+3));
             return 1;
         }
+    } else if( (cmd[0]=='l')&&(cmd[1]=='s')&&(cmd[2]==':') ) { // __ls: start a local script in remote session
+        RunScriptFile( hwnd, cmd+3 ) ;
+        return 1 ;
     } else if( (cmd[0]=='p')&&(cmd[1]=='l')&&(cmd[2]==':') ) { // __pl: start a plink command
         RunExternPlink( hwnd, cmd+3 ) ;
+        return 1 ;
+    } else if( (cmd[0]=='r')&&(cmd[1]=='v')&&(cmd[2]==':') ) { // __rv: getting one file
+        if( !IsPlainText( cmd+3 ) ) { return 0 ; }
+        GetOneFile( hwnd, RemotePath, cmd+3 ) ;
+        return 1 ;
+    } else if( (cmd[0]=='w')&&(cmd[1]=='t')&&(cmd[2]==':') ) { // __wt: start WinSCP on a provided host, with a specific user and in a directory
+        if( !ReadRemoteTarget( cmd+3, host, sizeof(host), user, sizeof(user) ) ) { return 0 ; }
+        StartWinSCP( hwnd, RemotePath, host, user ) ;
         return 1 ;
     }
     
@@ -3977,9 +3998,18 @@ Le chemin vers l'exécutable WinSCP est défini dans la variable WInSCPPath. Ell
 @ECHO OFF
 start "C:\Program Files\WinSCP\WinSCP.exe" "%1" "%2" "%3" "%4" "%5" "%6" "%7" "%8" "%9"
 */	
+/* Put a folder at the end of a WinSCP address */
+static void AddWinSCPFolder( char * cmd, const char * directory ) {
+	for( cmd += strlen( cmd ) ; *directory != '\0' ; directory++ ) {
+		if( *directory == ' ' ) { strcpy( cmd, "%20" ) ; cmd += 3 ; }
+		else { *cmd++ = *directory ; }
+	}
+	strcpy( cmd, (cmd[-1] == '/') ? "" : "/" ) ;
+}
+
 // winscp.exe [(sftp|ftp|scp)://][user[:password]@]host[:port][/path/[file]] [/privatekey=key_file] [/rawsettings (ProxyMethod=1) (Compression=1)]
 void StartWinSCP( HWND hwnd, char * directory, char * host, char * user ) {
-	char cmd[4096], shortpath[1024], buffer[4096], proto[10] ;
+	char cmd[16384], shortpath[1024], buffer[4096], proto[10] ;
 	int raw = 0;
 	
 	if( directory == NULL ) { directory = kitty_current_dir(); } 
@@ -3992,7 +4022,7 @@ void StartWinSCP( HWND hwnd, char * directory, char * host, char * user ) {
 		else if( !SearchWinSCP() ) return ;
 	}
 		
-	if( !GetShortPathName( WinSCPPath, shortpath, 4095 ) ) return ;
+	if( !GetShortPathName( WinSCPPath, shortpath, 1023 ) ) return ;
 
 	switch( conf_get_int(conf, CONF_winscpprot) ) {
 		case 0: strcpy( proto, "scp" ) ; break ;
@@ -4033,11 +4063,10 @@ void StartWinSCP( HWND hwnd, char * directory, char * host, char * user ) {
 		}
 		
 		if( directory!=NULL ) if( strlen(directory)>0 ) {
-			strcat( cmd, directory ) ;
-			if( directory[strlen(directory)-1]!='/' ) strcat( cmd, "/" ) ;
+			AddWinSCPFolder( cmd, directory ) ;
 		}
 		if( strlen( conf_get_filename(conf,CONF_keyfile)->path ) > 0 ) {
-			if( GetShortPathName( conf_get_filename(conf,CONF_keyfile)->path, shortpath, 4095 ) ) {
+			if( GetShortPathName( conf_get_filename(conf,CONF_keyfile)->path, shortpath, 1023 ) ) {
 				strcat( cmd, " \"/privatekey=" ) ;
 				strcat( cmd, shortpath ) ;
 				strcat( cmd, "\"" ) ;
@@ -4058,8 +4087,7 @@ void StartWinSCP( HWND hwnd, char * directory, char * host, char * user ) {
 		else { strcat( cmd, conf_get_str(conf,CONF_host) ) ; }
 		strcat( cmd, ":21" ) ;
 		if( directory!=NULL ) if( strlen(directory)>0 ) {
-			strcat( cmd, directory ) ;
-			if( directory[strlen(directory)-1]!='/' ) strcat( cmd, "/" ) ;
+			AddWinSCPFolder( cmd, directory ) ;
 		}
 	}
 	
@@ -4221,6 +4249,11 @@ void recupNomFichierDragDrop(HWND hwnd, HDROP* leDrop ) {
         taille=0;
         nb=0;
 	if( leDrop==NULL ) return ;
+	if( (conf_get_int( conf, CONF_scp_auto_pwd ) == 1) && (RemotePath == NULL) ) {
+		DragFinish( hDropInfo ) ;
+		MessageBox( hwnd, "The server didn't say which folder you're in, or its name can't be used, so nothing was sent.", "Error", MB_OK|MB_ICONERROR ) ;
+		return ;
+	}
         nb=DragQueryFile( hDropInfo, 0xFFFFFFFF, NULL, 0 ) ;
         char *fic ;
 	if( nb>0 ) for( i = 0; i < nb; i++ ) {
@@ -4253,8 +4286,9 @@ void OnDropFiles(HWND hwnd, HDROP hDropInfo) {
 		recupNomFichierDragDrop(hwnd, &hDropInfo) ; 
 	} else { 
 		if( RemotePath != NULL ) { free( RemotePath ) ; RemotePath = NULL ; }
-		if( hDropInf != NULL ) { free(hDropInf) ; hDropInf = NULL ; }
-		char cmd[1024] = "printf \"\\033]0;__pw:%s\\007\" `pwd`\\n" ;
+		if( hDropInf != NULL ) { DragFinish(hDropInf) ; hDropInf = NULL ; }
+		// CTRL+E and CTRL+U first, to clear what is already on the line
+		char cmd[1024] = "\005\025printf \"\\033]0;__pw:%s\\007\" \"`pwd`\"\\n" ;
 		if( AutoCommand != NULL ) { free(AutoCommand) ; AutoCommand = NULL ; }
 		AutoCommand = (char*) malloc( strlen(cmd) + 10 ) ;
 		strcpy( AutoCommand, cmd );
@@ -4322,8 +4356,9 @@ void ManageInitScript( const char * input_str, const int len ) {
 	if( strlen( ScriptFileContent ) == 0 ) { free( ScriptFileContent ) ; ScriptFileContent = NULL ; return ; }
 
 	st = (char*) malloc( len+2 ) ;
-	memcpy( st, input_str, len+1 ) ;
+	memcpy( st, input_str, len ) ;
 	for( i=0 ; i<len ; i++ ) if( st[i]=='\0' ) st[i]=' ' ;
+	st[len] = '\0' ;
 	
 	//if( debug_flag ) { debug_log( ">%d|", len ) ; debug_log( "%s|\n", st ) ; }
 
@@ -5723,7 +5758,7 @@ void InitWinMain( void ) {
 	i = 4095 ;
 	GetComputerName( hostname, (void*)&i ) ;
 	sprintf( buffer, "Starting %ld from %s@%s", GetCurrentProcessId(), username, hostname ) ;
-	debug_logevent(buffer) ;
+	debug_logevent( "%s", buffer ) ;
 }
 
 

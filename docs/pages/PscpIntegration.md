@@ -45,6 +45,14 @@ or this bash function:
 winscp() { echo -ne "\033];__ws:${PWD}\007" ; }
 ``` 
 
+These functions are off by default. **winscp** needs the first of these lines in the **rhinossh.ini** file, **get** needs both:
+
+    [RhinoSSH]
+    localcmd=yes
+    localunsecurecmd=yes
+
+Only turn them on if you trust the servers you use and the files you open on them. The second line also lets them start programs on your PC.
+
 ### New settings
 
 New settings can be defined to manage the **pscp** and **WinSCP** integration:

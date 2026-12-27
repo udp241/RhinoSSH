@@ -125,12 +125,6 @@ icon=yes\n\
 ; KiClassName: change the internal software name to be the same as PuTTY\n\
 ;KiClassName=PuTTY\n\
 \n\
-; localcmd: manage local commands (starting with __)\n\
-;localcmd=yes\n\
-\n\
-; localunsecurecmd: manage local unsecure commands ( ___pl, __ds, __cm, __ie )\n\
-;localunsecurecmd=no\n\
-\n\
 ; maxblinkingtime: maximum blinks (in system tray) where receiving bell signal\n\
 maxblinkingtime=5\n\
 \n\
@@ -205,6 +199,16 @@ wintitle=yes\n\
 \n\
 ; zmodem: enable/disable zmodem feature (to send/receive files with sz/rz commands)\n\
 zmodem=yes\n\
+\n\
+\n\
+\n\
+[RhinoSSH]\n\
+\n\
+; localcmd: manage local commands (starting with __), only turn this on if you trust the servers you use and the files you open on them\n\
+;localcmd=no\n\
+\n\
+; localunsecurecmd: manage local unsecure commands too ( __cm, __ds, __dt, __ie, __ls, __pl, __rv, __wt ), these can also start programs on your PC\n\
+;localunsecurecmd=no\n\
 \n\
 \n\
 \n\
