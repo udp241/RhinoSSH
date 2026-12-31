@@ -397,6 +397,7 @@ GtkWidget *rhino_config_box(Conf *conf, bool midsession,
 {
     RhinoConfig *rc = g_new0(RhinoConfig, 1);
     GdkRectangle area;
+    int w = 1025;
     int h = 850;
 
     rc->conf = conf;
@@ -406,11 +407,13 @@ GtkWidget *rhino_config_box(Conf *conf, bool midsession,
 
     gdk_monitor_get_workarea(
         gdk_display_get_monitor(gdk_display_get_default(), 0), &area);
+    if (area.width && w > area.width - 60)
+        w = area.width - 60;
     if (area.height && h > area.height - 60)
         h = area.height - 60;
 
     rc->window = gtk_window_new(GTK_WINDOW_TOPLEVEL);
-    gtk_window_set_default_size(GTK_WINDOW(rc->window), 1025, h);
+    gtk_window_set_default_size(GTK_WINDOW(rc->window), w, h);
     gtk_window_set_position(GTK_WINDOW(rc->window), GTK_WIN_POS_CENTER);
     rhino_frame(rc->window, false);
 
