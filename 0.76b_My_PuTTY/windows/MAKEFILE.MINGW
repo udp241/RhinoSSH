@@ -2257,7 +2257,7 @@ kitty.dll: ../../kitty_dll.c kitty_dll.res.o
 ../../kitty_ini.h: ../../kitty_ini.txt
 	@echo kitty_ini.h: using pre-generated header
 
-../../kitty_help.h: ../../docs/pages/CommandLine.md
+../../kitty_help.h:
 	@echo kitty_help.h: using pre-generated header
 
 nohyperlink: putty_nohyperlink.exe
